@@ -1104,13 +1104,20 @@ document.getElementById('btExport').onclick = ()=>{
   const cab = ['Consultor','Cliente','Codigo','Produto','Fornecedor','Cultura','Grupo',
     'Classe','Qtd 2025','Qtd 2026','Qtd 2027','Preco un.','Valor 2027'];
   const esc = v => '"' + String(v).replace(/"/g,'""') + '"';
-  const linhas = ITENS.map(i => [i.consultor_nome, i.cliente_nome, i.cliente_codigo,
+  // exporta o RECORTE na tela: com consultor escolhido, so a carteira dele
+  const ids = new Set(CLIENTES.map(c=>c.id));
+  const linhas = ITENS.filter(i=>ids.has(i.cliente_id))
+    .map(i => [i.consultor_nome, i.cliente_nome, i.cliente_codigo,
     i.produto_nome, i.fornecedor, i.cultura, i.grupo, i.classe,
     i.vol_2025||0, i.vol_2026||0, i.volume, i.preco_unit, i.valor].map(esc).join(';'));
   const csv = '\ufeff' + [cab.map(esc).join(';')].concat(linhas).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-  a.download = 'planejamento-2027-' + (LIDER?'consolidado':curto(EU.nome).toLowerCase()) + '.csv';
+  const sufixo = FCONS !== ''
+    ? curto((METAS.find(m=>String(m.consultor_id)===String(FCONS))||{}).nome || 'carteira')
+        .toLowerCase().replace(/ /g,'-')
+    : (LIDER?'consolidado':curto(EU.nome).toLowerCase());
+  a.download = 'planejamento-2027-' + sufixo + '.csv';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
 };
