@@ -297,6 +297,7 @@ let ITENS = [];         // linha de v_plano_valor
 let CATALOGO = [];
 let HIST = [];
 let EXCLUIDOS = [];     // itens tirados do plano, para poder voltar
+let METAS = [];         // meta 2027 por consultor (cascata de maturidade)
 const Abertos = new Set();
 const Alterados = new Set();
 let gS = null;          // grafico de safra (declarado antes do uso)
@@ -428,16 +429,18 @@ async function carregar(){
   document.getElementById('tbCarteira').innerHTML =
     '<tbody><tr><td class="carregando">Carregando…</td></tr></tbody>';
 
-  const [rStatus, cli, itens, excl] = await Promise.all([
+  const [rStatus, cli, itens, excl, metas] = await Promise.all([
     sb.from('plano_status').select('status,prazo,observacao').eq('id',1).maybeSingle(),
     buscarTudo('clientes', 'id,codigo,nome,consultor_id', 'nome'),
     buscarTudo('v_plano_valor', '*', 'id'),
     buscarTudo('v_plano_excluido', '*', 'atualizado_em'),
+    buscarTudo('v_meta', '*', 'meta_2027'),
   ]);
   if (rStatus.data) PLANO = rStatus.data;
   CLIENTES = cli;
   ITENS = itens;
   EXCLUIDOS = excl || [];
+  METAS = metas || [];
   HIST = [];
 
   desenhaTudo();
@@ -483,9 +486,15 @@ function desenhaKpis(){
   const fat = meus.reduce((s,i)=>s+Number(i.val_2026||0),0);
   const v26 = meus.reduce((s,i)=>s+Number(i.vol_2026||0),0);
   const cr = fat ? (val/fat-1)*100 : 0;
-  const meta = 43000000;
-  const myMeta = LIDER ? meta : meus.reduce((s,i)=>s+Number(i.valor||0),0);
-  const falta = LIDER ? meta - val : 0;   // negativo = passou da meta
+  // A meta NAO e mais fixa no codigo: vem do banco por consultor (v_meta),
+  // calibrada pela cascata de maturidade. Fixa em 43 mi ela ignorava a cascata
+  // de 46 mi e mostrava a mesma meta para todo mundo.
+  const metaEmpresa = METAS.reduce((s,m)=>s+Number(m.meta_2027||0),0);
+  const minhaMeta = Number((METAS.find(m=>m.consultor_id===EU.id)||{}).meta_2027) || 0;
+  const meta = LIDER ? metaEmpresa : minhaMeta;
+  const alvo  = LIDER ? metaEmpresa : minhaMeta;
+  const myMeta = minhaMeta;
+  const falta = alvo ? alvo - val : 0;   // negativo = passou da meta
   document.getElementById('kpis').innerHTML = `
     <div class="k r"><div class="r">Faturado 2026</div><div class="v">${brl(fat)}</div>
       <div class="d">${CLIENTES.length} clientes</div></div>
@@ -495,9 +504,9 @@ function desenhaKpis(){
       <div class="d">${v26?((vol/v26-1)*100>=0?'+':'')+pct((vol/v26-1)*100):'—'} vs 2026</div></div>
     <div class="k g"><div class="r">Valor 2027</div><div class="v">${brl(val)}</div>
       <div class="d"><span class="delta ${cr>=0?'p':'n'}">${cr>=0?'+':''}${pct(cr)}</span> vs 2026</div></div>
-    <div class="k b"><div class="r">${LIDER?'Meta da empresa':'Meu plano'}</div>
-      <div class="v">${brl(LIDER?meta:myMeta)}</div>
-      <div class="d">${LIDER?(Math.abs(falta)<1000?'atingida':(falta>0?'falta '+brl(falta):'supera em '+brl(-falta))):'editável abaixo'}</div></div>`;
+    <div class="k b"><div class="r">${LIDER?'Meta da empresa':'Minha meta 2027'}</div>
+      <div class="v">${alvo?brl(alvo):'—'}</div>
+      <div class="d">${!alvo?'sem meta lançada':(Math.abs(falta)<1000?'atingida':(falta>0?'falta '+brl(falta):'supera em '+brl(-falta)))}</div></div>`;
   // plano acima da meta: mostrar quanto PASSA, nao quanto falta
 }
 
