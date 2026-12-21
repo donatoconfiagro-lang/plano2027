@@ -43,6 +43,23 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-u
 .erro{background:var(--danger-soft);border:1px solid rgba(224,96,74,.35);border-radius:9px;
   padding:10px 13px;font-size:12.5px;color:#F0B5A8;margin-bottom:12px}
 
+/* barra de consultor: a lideranca ve as 8 carteiras misturadas na Carteira,
+   sem como isolar uma. Esta barra escolhe a carteira e todos os numeros
+   passam a ser os dela. */
+.bcons{display:flex;align-items:center;gap:11px;flex-wrap:wrap;
+  background:rgba(227,178,60,.05);border:1px solid rgba(227,178,60,.22);
+  border-radius:10px;padding:9px 13px;margin-bottom:13px}
+.bcons .rot{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;
+  font-weight:750;color:var(--gold)}
+.bcons select{background:var(--card-hi);border:1px solid var(--line);
+  color:var(--text);border-radius:8px;padding:7px 11px;font-size:12.5px;
+  font-family:inherit;min-width:236px;cursor:pointer}
+.bcons select.ativo{border-color:var(--gold);color:var(--gold);font-weight:650}
+.bcons .res{font-size:11.5px;color:var(--faint)}
+.bcons .res b{color:var(--text)}
+.bcons button{background:none;border:1px solid var(--line);color:var(--faint);
+  border-radius:7px;padding:6px 10px;font-size:11px;cursor:pointer;font-family:inherit}
+.bcons button:hover{border-color:var(--gold);color:var(--gold)}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;
   padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap}
 .topo h1{font-family:'Big Shoulders Display',sans-serif;font-size:27px;letter-spacing:-.3px}
@@ -209,6 +226,13 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     </div>
   </div>
 
+  <div class="bcons" id="barraCons" hidden>
+    <span class="rot">Consultor</span>
+    <select id="bCons"></select>
+    <span class="res" id="bRes"></span>
+    <button id="bLimpar" hidden>Limpar</button>
+  </div>
+
   <div id="faixaStatus"></div>
   <div class="ks" id="kpis"></div>
 
@@ -292,12 +316,14 @@ const MES3 = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov',
 let EU = null;          // registro do consultor logado
 let LIDER = false;
 let PLANO = {status:'aberto'};
-let CLIENTES = [];      // clientes da carteira (ou todos, se lideranca)
+let CLIENTES = [];      // clientes visiveis (carteira, ou recorte da lideranca)
+let TODOS_CLIENTES = []; // tudo que o login alcanca, antes do filtro de consultor
 let ITENS = [];         // linha de v_plano_valor
 let CATALOGO = [];
 let HIST = [];
 let EXCLUIDOS = [];     // itens tirados do plano, para poder voltar
 let METAS = [];         // meta 2027 por consultor (cascata de maturidade)
+let FCONS = '';         // consultor escolhido na barra ('' = todos); so lideranca
 const Abertos = new Set();
 const Alterados = new Set();
 let gS = null;          // grafico de safra (declarado antes do uso)
@@ -425,6 +451,83 @@ function curto(n){
     .map(w=>w[0].toUpperCase()+w.slice(1)).slice(0,2).join(' ');
 }
 
+/* ---------------- filtro de consultor (lideranca) ----------------
+   A lideranca ve as 8 carteiras na mesma tabela. Aqui ela escolhe uma e o app
+   inteiro passa a mostrar so aquela: KPIs, carteira, resumo, safra e export.
+   Os ITENS seguem completos (o filtro e de CLIENTES), para nao ter que
+   recarregar do banco ao trocar de carteira. */
+function consultoresDaBarra(){
+  const vistos = new Map();
+  for (const c of TODOS_CLIENTES){
+    if (!vistos.has(c.consultor_id)) vistos.set(c.consultor_id, null);
+  }
+  for (const m of METAS){
+    if (vistos.has(m.consultor_id)) vistos.set(m.consultor_id, m.nome);
+  }
+  return [...vistos.entries()]
+    .map(([id, nome]) => ({id, nome: nome || '—'}))
+    .sort((a,b)=>a.nome.localeCompare(b.nome));
+}
+
+function aplicaFiltroCons(){
+  if (!LIDER){ CLIENTES = TODOS_CLIENTES; return; }
+  CLIENTES = FCONS === ''
+    ? TODOS_CLIENTES
+    : TODOS_CLIENTES.filter(c => String(c.consultor_id) === String(FCONS));
+}
+
+function montaBarraCons(){
+  const box = document.getElementById('barraCons');
+  if (!LIDER){ box.hidden = true; return; }
+  box.hidden = false;
+  const el = document.getElementById('bCons');
+  const lista = consultoresDaBarra();
+  el.innerHTML = '<option value="">Todos os consultores</option>' +
+    lista.map(c=>`<option value="${c.id}">${curto(c.nome)} — ${c.nome.split(' ')[0]}</option>`).join('');
+  el.value = FCONS;
+  el.onchange = ()=>{
+    FCONS = el.value;
+    aplicaFiltroCons();
+    pintaBarraCons();
+    desenhaTudo();
+  };
+  document.getElementById('bLimpar').onclick = ()=>{
+    FCONS = '';
+    aplicaFiltroCons();
+    pintaBarraCons();
+    desenhaTudo();
+  };
+  pintaBarraCons();
+}
+
+function pintaBarraCons(){
+  const el = document.getElementById('bCons');
+  const res = document.getElementById('bRes');
+  const lim = document.getElementById('bLimpar');
+  if (!el || !res) return;
+  el.value = FCONS;
+  el.classList.toggle('ativo', FCONS !== '');
+  lim.hidden = FCONS === '';
+  const cli = CLIENTES;
+  const plano = cli.reduce((s,c)=>{
+    const its = ITENS.filter(i=>i.cliente_id===c.id);
+    return s + its.reduce((t,i)=>t+Number(i.valor||0),0);
+  },0);
+  const fat = cli.reduce((s,c)=>{
+    const its = ITENS.filter(i=>i.cliente_id===c.id);
+    return s + its.reduce((t,i)=>t+Number(i.val_2026||0),0);
+  },0);
+  const meta = METAS.find(m=>String(m.consultor_id)===String(FCONS));
+  if (FCONS === ''){
+    const totMeta = METAS.reduce((s,m)=>s+Number(m.meta_2027||0),0);
+    res.innerHTML = `${cli.length} clientes · plano <b>${brl(plano)}</b> de <b>${brl(totMeta)}</b>`;
+  } else {
+    res.innerHTML = `${cli.length} clientes · plano <b>${brl(plano)}</b>` +
+      (meta ? ` de <b>${brl(Number(meta.meta_2027))}</b>` : '') +
+      ` · faturado 2026 <b>${brl(fat)}</b>`;
+  }
+}
+
 async function carregar(){
   document.getElementById('tbCarteira').innerHTML =
     '<tbody><tr><td class="carregando">Carregando…</td></tr></tbody>';
@@ -437,12 +540,15 @@ async function carregar(){
     buscarTudo('v_meta', '*', 'meta_2027'),
   ]);
   if (rStatus.data) PLANO = rStatus.data;
+  TODOS_CLIENTES = cli;
   CLIENTES = cli;
   ITENS = itens;
   EXCLUIDOS = excl || [];
   METAS = metas || [];
   HIST = [];
 
+  aplicaFiltroCons();
+  montaBarraCons();
   desenhaTudo();
 }
 
@@ -491,8 +597,11 @@ function desenhaKpis(){
   // de 46 mi e mostrava a mesma meta para todo mundo.
   const metaEmpresa = METAS.reduce((s,m)=>s+Number(m.meta_2027||0),0);
   const minhaMeta = Number((METAS.find(m=>m.consultor_id===EU.id)||{}).meta_2027) || 0;
-  const meta = LIDER ? metaEmpresa : minhaMeta;
-  const alvo  = LIDER ? metaEmpresa : minhaMeta;
+  // com consultor escolhido na barra, a meta do cartao e a dele
+  const metaCons = FCONS === '' ? 0
+    : (Number((METAS.find(m=>String(m.consultor_id)===String(FCONS))||{}).meta_2027) || 0);
+  const meta = FCONS !== '' ? metaCons : (LIDER ? metaEmpresa : minhaMeta);
+  const alvo  = meta;
   const myMeta = minhaMeta;
   const falta = alvo ? alvo - val : 0;   // negativo = passou da meta
   document.getElementById('kpis').innerHTML = `
@@ -504,7 +613,7 @@ function desenhaKpis(){
       <div class="d">${v26?((vol/v26-1)*100>=0?'+':'')+pct((vol/v26-1)*100):'—'} vs 2026</div></div>
     <div class="k g"><div class="r">Valor 2027</div><div class="v">${brl(val)}</div>
       <div class="d"><span class="delta ${cr>=0?'p':'n'}">${cr>=0?'+':''}${pct(cr)}</span> vs 2026</div></div>
-    <div class="k b"><div class="r">${LIDER?'Meta da empresa':'Minha meta 2027'}</div>
+    <div class="k b"><div class="r">${FCONS!=='' ? 'Meta do consultor' : (LIDER?'Meta da empresa':'Minha meta 2027')}</div>
       <div class="v">${alvo?brl(alvo):'—'}</div>
       <div class="d">${!alvo?'sem meta lançada':(Math.abs(falta)<1000?'atingida':(falta>0?'falta '+brl(falta):'supera em '+brl(-falta)))}</div></div>`;
   // plano acima da meta: mostrar quanto PASSA, nao quanto falta
@@ -682,7 +791,7 @@ async function salvarItem(inp){
   const it = ITENS.find(i => i.id === id);
   if (it){ it.volume = v; it.valor = +(v * Number(it.preco_unit||0)).toFixed(2); }
   desenhaKpis(); desenhaCarteira();
-  if (LIDER){ desenhaCons(); desenhaClasse(); }
+  if (LIDER){ desenhaCons(); desenhaClasse(); pintaBarraCons(); }
 }
 
 /* ---------------- incluir produto ---------------- */
