@@ -1047,9 +1047,13 @@ function desenhaMix(){
     }
   }
 
-  if (gMix) gMix.destroy();
   const el = document.getElementById('gMix');
   if (!el) return;
+  // se a aba Resumo estiver fechada, nao cria grafico de 5px: ele e refeito
+  // quando a aba abrir (ver o handler das abas)
+  const aba = document.getElementById('t-resumo');
+  if (aba && aba.hidden) return;
+  if (gMix) { gMix.destroy(); gMix = null; }
   const semFiltro = !LIDER || FCONS === '';
   gMix = new Chart(el, {
     type: 'bar',
@@ -1196,6 +1200,10 @@ document.querySelectorAll('#tabs button').forEach(b=>{
       if (el) el.hidden = t !== b.dataset.t;
     });
     if (b.dataset.t === 'safra') desenhaSafra();
+    // ⚠️ grafico criado com a aba oculta nasce com largura 5px: o Chart.js mede
+    // o container no momento da criacao. Por isso o mix e desenhado AQUI, com a
+    // aba ja visivel, e nao apenas no desenhaTudo().
+    if (b.dataset.t === 'resumo' && LIDER) desenhaMix();
     if (b.dataset.t === 'historico' && LIDER) carregaHistorico();
     window.scrollTo({top:0, behavior:'smooth'});
   };
@@ -1222,6 +1230,18 @@ document.getElementById('btExport').onclick = ()=>{
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
 };
+
+/* o mix e responsivo, mas ao trocar de orientacao o Chart.js as vezes mantem
+   a largura antiga: um redesenho com atraso resolve sem piscar */
+let _tMix = null;
+window.addEventListener('resize', ()=>{
+  if (!LIDER) return;
+  const aba = document.getElementById('t-resumo');
+  if (aba && !aba.hidden){
+    clearTimeout(_tMix);
+    _tMix = setTimeout(desenhaMix, 180);
+  }
+});
 
 /* ---------------- sessao existente ---------------- */
 (async ()=>{
