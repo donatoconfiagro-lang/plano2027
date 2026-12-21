@@ -257,6 +257,13 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     <div class="card"><div class="hd"><h3>Por consultor</h3>
       <div class="lg">consolidado · o que cada carteira está planejando</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbCons"></table></div></div>
+    <div class="card"><div class="hd"><h3>Mix por categoria</h3>
+      <div class="lg">o plano contra a orientação da empresa ·
+        <b>45% adubo · 25% semente · 20% nutricional · 5% biológico · 5% defensivo</b></div></div>
+      <div id="resumoMix" style="font-size:12.2px;color:var(--dim);
+        line-height:1.6;padding:0 2px 12px"></div>
+      <div style="height:290px;padding:4px 8px 6px"><canvas id="gMix"></canvas></div></div>
+
     <div class="card"><div class="hd"><h3>Por classe de produto</h3>
       <div class="lg">volume e valor planejados</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbClasse"></table></div></div>
@@ -327,6 +334,16 @@ let FCONS = '';         // consultor escolhido na barra ('' = todos); so lideran
 const Abertos = new Set();
 const Alterados = new Set();
 let gS = null;          // grafico de safra (declarado antes do uso)
+let gMix = null;        // grafico do mix por categoria
+
+/* Orientação de mix da empresa (Donato, 21/12/2026). O plano NAO e refeito para
+   bater isto — a meta segue como esta. O grafico serve para mostrar onde cada
+   carteira esta fora e cobrar o crescimento das categorias menores. */
+const ORIENTACAO = {'Adubo':45, 'Semente':25, 'Foliar':20, 'Biológico':5, 'Defensivo':5};
+/* nome que o consultor usa no dia a dia */
+const NOME_CAT = {'Adubo':'Adubo/fertilizante','Semente':'Semente',
+  'Foliar':'Nutricional','Biológico':'Biológico','Defensivo':'Defensivo',
+  'Máquinas':'Máquinas','Outros':'Outros'};
 
 /* ---------------- login ---------------- */
 async function entrar(){
@@ -566,7 +583,7 @@ function podeEditar(){ return !travado(); }
 /* ---------------- tela ---------------- */
 function desenhaTudo(){
   desenhaStatus(); desenhaKpis(); desenhaCarteira();
-  if (LIDER){ desenhaCons(); desenhaClasse(); carregaHistorico(); }
+  if (LIDER){ desenhaCons(); desenhaClasse(); desenhaMix(); carregaHistorico(); }
   desenhaSafra();
 }
 
@@ -791,7 +808,7 @@ async function salvarItem(inp){
   const it = ITENS.find(i => i.id === id);
   if (it){ it.volume = v; it.valor = +(v * Number(it.preco_unit||0)).toFixed(2); }
   desenhaKpis(); desenhaCarteira();
-  if (LIDER){ desenhaCons(); desenhaClasse(); pintaBarraCons(); }
+  if (LIDER){ desenhaCons(); desenhaClasse(); desenhaMix(); pintaBarraCons(); }
 }
 
 /* ---------------- incluir produto ---------------- */
@@ -989,6 +1006,90 @@ function desenhaAprovar(tV){
       PLANO.status = novo;
       desenhaTudo();
     };
+  });
+}
+
+/* ---------- grafico do mix por categoria ----------
+   Duas barras por categoria: o plano de 2027 e a orientação da empresa. A
+   diferença em pontos percentuais fica na legenda. Reage ao filtro de consultor
+   porque usa CLIENTES (o recorte), não ITENS (o todo). */
+function desenhaMix(){
+  const ids = new Set(CLIENTES.map(c=>c.id));
+  const porCat = {};
+  for (const i of ITENS){
+    if (!ids.has(i.cliente_id)) continue;
+    const k = i.classe || 'Outros';
+    porCat[k] = (porCat[k] || 0) + Number(i.valor||0);
+  }
+  const total = Object.values(porCat).reduce((s,v)=>s+v,0) || 1;
+  const cats = Object.keys(ORIENTACAO);
+
+  const plano = cats.map(c => (porCat[c]||0) / total * 100);
+  const alvo  = cats.map(c => ORIENTACAO[c]);
+  const difs  = cats.map((c,i) => plano[i] - alvo[i]);
+  const nome  = cats.map(c => NOME_CAT[c] || c);
+
+  // legenda em texto: quem esta fora e por quantos pontos, para ler sem hover
+  const fora = cats.map((c,i)=>({c, d:difs[i], p:plano[i], a:alvo[i]}))
+    .filter(x=>Math.abs(x.d) >= 1)
+    .sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  const caixa = document.getElementById('resumoMix');
+  if (caixa){
+    if (!fora.length){
+      caixa.innerHTML = 'O mix está <b>dentro da orientação</b> em todas as categorias.';
+    } else {
+      caixa.innerHTML = 'Fora da orientação: ' + fora.map(x=>{
+        const cor = x.d > 0 ? 'var(--danger)' : 'var(--gold)';
+        const seta = x.d > 0 ? 'acima' : 'abaixo';
+        return `<b>${NOME_CAT[x.c]||x.c}</b> ${Math.abs(x.d).toFixed(1).replace('.',',')} p.p. ${seta}` +
+               ` <span style="color:${cor}">(${x.p.toFixed(1).replace('.',',')}% contra ${x.a}%)</span>`;
+      }).join(' · ');
+    }
+  }
+
+  if (gMix) gMix.destroy();
+  const el = document.getElementById('gMix');
+  if (!el) return;
+  const semFiltro = !LIDER || FCONS === '';
+  gMix = new Chart(el, {
+    type: 'bar',
+    data: {
+      labels: nome,
+      datasets: [
+        {label: 'Plano 2027', data: plano,
+         backgroundColor: cats.map((c,i)=> Math.abs(difs[i]) < 1 ? '#46A46B' : '#E3B23C'),
+         borderRadius: 4, barPercentage: .72},
+        {label: 'Orientação', data: alvo,
+         backgroundColor: 'rgba(167,176,164,.30)', borderRadius: 4, barPercentage: .72},
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {labels:{color:'#A9B2A9', font:{size:11}, boxWidth:9, boxHeight:9,
+                  usePointStyle:true, pointStyle:'circle'}},
+        tooltip: {
+          callbacks: {
+            label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1).replace('.',',')}%`,
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              const d = difs[i];
+              if (Math.abs(d) < 0.05) return 'na orientação';
+              return (d>0?'+':'') + d.toFixed(1).replace('.',',') + ' p.p. ' +
+                     (d>0?'acima':'abaixo') + ' da orientação';
+            }
+          }
+        }
+      },
+      scales: {
+        x: {grid:{display:false}, border:{display:false},
+            ticks:{color:'#D9D5C8', font:{size:11}}},
+        y: {beginAtZero: true, border:{display:false},
+            grid:{color:'rgba(255,255,255,.06)'},
+            ticks:{color:'#8A938B', font:{size:10.5},
+                   callback: v => v + '%'}}
+      }
+    }
   });
 }
 
