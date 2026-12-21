@@ -262,10 +262,11 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
         <b>45% adubo · 25% semente · 20% nutricional · 5% biológico · 5% defensivo</b></div></div>
       <div id="resumoMix" style="font-size:12.2px;color:var(--dim);
         line-height:1.6;padding:0 2px 12px"></div>
-      <div style="height:290px;padding:4px 8px 6px"><canvas id="gMix"></canvas></div></div>
+      <div style="position:relative;height:290px;width:100%;padding:4px 8px 6px">
+        <canvas id="gMix"></canvas></div></div>
 
     <div class="card"><div class="hd"><h3>Por classe de produto</h3>
-      <div class="lg">volume e valor planejados</div></div>
+      <div class="lg" id="lgClasse">volume e valor planejados</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbClasse"></table></div></div>
     <div class="card" id="cardAprovar" style="padding:18px 20px">
       <h3 style="font-size:14px;margin-bottom:8px">Fechamento do plano</h3>
@@ -1099,11 +1100,22 @@ function desenhaMix(){
 
 function desenhaClasse(){
   const m = {};
+  // respeita o filtro de consultor: o grafico do mix acima mostra uma carteira
+  // e esta tabela mostrava a empresa, o que parecia erro de leitura
+  const ids = new Set(CLIENTES.map(c=>c.id));
   for (const i of ITENS){
+    if (!ids.has(i.cliente_id)) continue;
     const k = i.classe || 'Outros';
     m[k] = m[k] || {q:0, v:0};
     m[k].q += Number(i.volume||0);
     m[k].v += Number(i.valor||0);
+  }
+  const lg = document.getElementById('lgClasse');
+  if (lg){
+    lg.textContent = (LIDER && FCONS === '')
+      ? 'volume e valor planejados · empresa inteira'
+      : 'volume e valor planejados · ' +
+        (LIDER ? curto((METAS.find(m=>String(m.consultor_id)===String(FCONS))||{}).nome || '') : 'sua carteira');
   }
   const ord = Object.entries(m).sort((a,b)=>b[1].v-a[1].v);
   const tq = ord.reduce((s,x)=>s+x[1].q,0) || 1;
