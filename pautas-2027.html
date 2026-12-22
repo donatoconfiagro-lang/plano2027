@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pautas — Planejamento 2027 · Cultiva +</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Big+Shoulders+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1512; --card:#172019; --card-hi:#1D2721; --line:#2A362E; --line-soft:#212B24;
+  --text:#F2F0E6; --dim:#A7B0A4; --faint:#6C766D;
+  --gold:#E3B23C; --gold-soft:rgba(227,178,60,.14);
+  --green:#46A46B; --blue:#6C9BF5; --danger:#E0604A; --warn:#D9A243;
+  --warn-soft:rgba(217,162,67,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+body{background:var(--bg);color:var(--text);
+  font-family:'Space Grotesk',system-ui,sans-serif;font-size:15px;line-height:1.62;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:26px 20px 90px}
+
+.topo{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.topo .m{font-size:10px;font-weight:750;letter-spacing:2px;text-transform:uppercase;
+  color:var(--gold)}
+.topo h1{font-family:'Big Shoulders Display',sans-serif;font-size:30px;
+  letter-spacing:-.3px;line-height:1.05;margin-top:2px}
+.topo .s{font-size:12.5px;color:var(--faint)}
+
+.abas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:22px;
+  padding-bottom:2px}
+.abas::-webkit-scrollbar{display:none}
+.aba{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  color:var(--dim);font-family:inherit;cursor:pointer;padding:9px 14px;white-space:nowrap;
+  display:flex;flex-direction:column;gap:1px;align-items:flex-start;min-width:88px}
+.aba b{font-size:13.5px;font-weight:650;color:inherit}
+.aba span{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.aba:hover{border-color:#3A4A3F;color:var(--text)}
+.aba.on{background:var(--gold-soft);border-color:rgba(227,178,60,.5);color:var(--gold)}
+.aba.on span{color:var(--gold);opacity:.75}
+
+.pa .cab{margin-bottom:20px}
+.pa .cab h1{font-family:'Big Shoulders Display',sans-serif;font-size:26px;
+  letter-spacing:-.3px;line-height:1.1}
+.pa .cab .d{font-size:12.5px;color:var(--gold);font-weight:600;margin-top:3px}
+
+h2{font-family:'Big Shoulders Display',sans-serif;font-size:21px;font-weight:700;
+  letter-spacing:-.2px;margin:30px 0 12px;display:flex;align-items:baseline;gap:10px;
+  padding-bottom:8px;border-bottom:1px solid var(--line-soft)}
+h2 .n{font-size:12px;font-weight:700;color:var(--gold);background:var(--gold-soft);
+  border-radius:5px;padding:2px 8px;letter-spacing:0;flex-shrink:0}
+h2:first-of-type{margin-top:0}
+
+p{color:var(--dim);margin:12px 0;text-align:justify;
+  text-justify:inter-word;overflow-wrap:break-word}
+.pa{overflow-wrap:break-word;max-width:100%}
+p b,h2 b,li b,td b{color:var(--text);font-weight:650}
+i{color:var(--dim)}
+.warn{filter:saturate(1.3)}
+
+ul,ol{margin:10px 0 12px 22px;color:var(--dim)}
+li{margin:6px 0;padding-left:2px}
+li::marker{color:var(--gold);font-weight:700}
+
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);
+  border-radius:11px;max-width:100%;-webkit-overflow-scrolling:touch}
+.tw table{min-width:100%}
+table{width:100%;border-collapse:collapse;font-size:13.2px}
+th{text-align:left;font-size:9.5px;font-weight:750;letter-spacing:.8px;
+  text-transform:uppercase;color:var(--faint);padding:10px 13px 9px;
+  border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card-hi)}
+td{padding:9px 13px;border-bottom:1px solid var(--line-soft);color:var(--dim);
+  vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+.pa > p:last-child{font-size:11.5px;color:var(--faint);
+  border-top:1px solid var(--line);padding-top:14px;margin-top:26px}
+
+footer{margin-top:38px;padding-top:16px;border-top:1px solid var(--line);
+  color:var(--faint);font-size:11.2px;line-height:1.8}
+@media(max-width:600px){
+  .wrap{padding:18px 14px 70px}
+  p{text-align:left}
+  table{font-size:12px}
+  .topo h1{font-size:25px}
+  h2{font-size:18px}
+  table{font-size:12.4px}
+  th,td{padding:8px 10px}
+}
+@media print{
+  body{background:#fff;color:#111;font-size:11pt}
+  .abas,.topo .s,footer{display:none}
+  .wrap{max-width:none;padding:0}
+  .topo{border-bottom:1px solid #ccc;margin-bottom:10px}
+  .topo .m,.topo h1,.pa .cab h1{color:#111}
+  .pa .cab{display:none}
+  .pa[hidden]{display:none}
+  h2{color:#111;border-bottom:1px solid #ddd;page-break-after:avoid}
+  h2 .n{background:#eee;color:#555}
+  p,li,td{color:#222}
+  p b,li b,td b{color:#000}
+  .tw{border:1px solid #ddd}
+  th{background:#f4f4f4;color:#555}
+  tbody tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo">
+    <div>
+      <div class="m">Cultiva +</div>
+      <h1>Pautas — reuniões de 22/12</h1>
+    </div>
+    <div class="s">Documento para o consultor ler e devolver</div>
+  </div>
+
+  <div class="abas" id="abas"><button class="aba on" data-t="paulo"><b>Paulo</b><span>7h30</span></button><button class="aba" data-t="rayner"><b>Rayner</b><span>9h</span></button><button class="aba" data-t="rennan"><b>Rennan</b><span>13h30</span></button><button class="aba" data-t="diego"><b>Diego</b><span>15h30</span></button><button class="aba" data-t="gerson"><b>Gerson</b><span>18h</span></button></div>
+  <section id="p-paulo" class="pa"><div class="cab"><h1>Paulo Roberto Nascimento Junior</h1><div class="d">Reunião de 22/12/2026 · 18h</div></div><p><b>Reunião de 22/12/2026 · 7h30</b> Documento para levar à conversa. Ajuste o que discordar e me devolva.</p>
+<h2><span class="n">1</span>Seu ano em números</h2>
+<div class="tw"><table><thead><tr><th></th><th>2025</th><th>2026</th><th>Variação</th></tr></thead><tbody><tr><td class="">Faturamento</td><td class="n">R$ 9.502</td><td class="n"><b>R$ 1.828.139</b></td><td class=""><b>—</b></td></tr><tr><td class="">Plano</td><td class="">—</td><td class="n">R$ 20.005</td><td class=""><b>plano não lançado</b></td></tr><tr><td class="">Volume</td><td class="">—</td><td class="n">2.483 embalagens</td><td class="">—</td></tr><tr><td class="">Clientes que compraram</td><td class="">—</td><td class="n">39</td><td class="">—</td></tr></tbody></table></div>
+<p><b>Sua carteira não tinha plano lançado no sistema em 2026.</b> Você faturou R$ 1.828.139 sem previsão oficial — o plano registrado era de apenas R$ 20.005.</p>
+<p>Isso não é desempenho, é ausência de planejamento. E é o que esta conversa vai corrigir: o plano de 2027 desta carteira foi montado a partir do que você efetivamente vendeu.</p>
+<h2><span class="n">2</span>Proposta para 2027</h2>
+<div class="tw"><table><thead><tr><th></th><th>Valor</th></tr></thead><tbody><tr><td class=""><b>Meta 2027</b></td><td class="n"><b>R$ 2.390.566</b></td></tr><tr><td class="">Sobre 2026</td><td class="n"><b>+30,8%</b></td></tr><tr><td class="">Volume</td><td class="n">2.483 → <b>3.348 embalagens (+34,8%)</b></td></tr></tbody></table></div>
+<p>A meta segue a cascata de maturidade da carteira: quem cresceu muito em 2026 recebe um salto proporcionalmente menor; quem tem carteira nova ou pouco explorada recebe mais.</p>
+<h2><span class="n">3</span>O mix da sua carteira</h2>
+<p>A empresa tem uma orientação de mix para o plano de 2027. Sua carteira hoje:</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Seu plano</th><th>Orientação</th><th>Distância</th><th>Diferença em reais</th></tr></thead><tbody><tr><td class=""><b>Adubo/fertilizante</b></td><td class="n"><b>35,8%</b></td><td class="n">45%</td><td class="n"><b>−9,2 p.p.</b></td><td class="n">R$ 856.067 (−R$ 219.656 do alvo)</td></tr><tr><td class=""><b>Semente</b></td><td class="n"><b>30,4%</b></td><td class="n">25%</td><td class="n"><b>+5,4 p.p.</b></td><td class="n">R$ 727.594 (R$ 129.970 do alvo)</td></tr><tr><td class=""><b>Nutricional (foliar)</b></td><td class="n"><b>2,1%</b></td><td class="n">20%</td><td class="n"><b>−17,9 p.p.</b></td><td class="n">R$ 49.412 (−R$ 428.688 do alvo)</td></tr><tr><td class=""><b>Biológico</b></td><td class="n"><b>11,3%</b></td><td class="n">5%</td><td class="n"><b>+6,3 p.p.</b></td><td class="n">R$ 270.564 (R$ 151.039 do alvo)</td></tr><tr><td class=""><b>Defensivo</b></td><td class="n"><b>16,0%</b></td><td class="n">5%</td><td class="n"><b>+11,0 p.p.</b></td><td class="n">R$ 382.838 (R$ 263.313 do alvo)</td></tr></tbody></table></div>
+<p><b>O desvio maior é em nutricional (foliar): −17,9 p.p. da orientação.</b></p>
+<p>A categoria está abaixo porque falta presença — e é justamente onde há espaço para crescer dentro dos clientes que você já atende.</p>
+<p>A orientação <b>não muda o tamanho da meta</b>. Ela serve para direcionar onde crescer: as categorias menores precisam ganhar espaço.</p>
+<h2><span class="n">4</span>Onde está o plano não realizado</h2>
+<p>Não existe gap a recuperar contra um plano que nunca foi lançado. O que existe é uma carteira de R$ 1.828.139 que nunca teve previsão oficial. A conversa aqui é montar essa previsão — e é o que o plano de 2027 faz.</p>
+<h2><span class="n">5</span>Clientes que compraram em 2025 e não voltaram</h2>
+<p>Nenhum cliente relevante deixou de comprar. É um ponto forte da carteira.</p>
+<h2><span class="n">6</span>Portfólio novo proposto</h2>
+<p><b>2 produtos que o cliente nunca comprou</b>, somando R$ 2.402 no plano.</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Valor</th><th>%</th></tr></thead><tbody><tr><td class="">Nutricional (foliar)</td><td class="n">R$ 1.519</td><td class="n">63,2%</td></tr><tr><td class="">Máquinas</td><td class="n">R$ 884</td><td class="n">36,8%</td></tr></tbody></table></div>
+<h2><span class="n">7</span>O que eu preciso de você</h2>
+<ol>
+<li><b>O mix:</b> você concorda que a carteira está concentrada em nutricional (foliar)? Em quais clientes dá para entrar com as outras categorias?</li>
+<li><b>O que você ajusta no app até amanhã?</b></li>
+</ol>
+<h2><span class="n">8</span>Resumo</h2>
+<ul>
+<li>A carteira <b>não tinha plano lançado</b> em 2026 — você faturou R$ 1.828.139 sem previsão oficial</li>
+<li>A meta de <b>+30,8%</b> (R$ 2.390.566)</li>
+<li>Seu mix está <b>−17,9 p.p. em nutricional (foliar)</b></li>
+</ul>
+<p><i>Base: planilha de 20/12/2026 e plano do app do planejamento 2027. Valores de 2025 e 2026 conferidos contra o arquivo original.</i></p></section><section id="p-rayner" class="pa" hidden><div class="cab"><h1>Rayner Vilela de Faria</h1><div class="d">Reunião de 22/12/2026 · 18h</div></div><p><b>Reunião de 22/12/2026 · 9h</b> Documento para levar à conversa. Ajuste o que discordar e me devolva.</p>
+<h2><span class="n">1</span>Seu ano em números</h2>
+<div class="tw"><table><thead><tr><th></th><th>2025</th><th>2026</th><th>Variação</th></tr></thead><tbody><tr><td class="">Faturamento</td><td class="n">R$ 7.367.988</td><td class="n"><b>R$ 4.011.784</b></td><td class="n"><b>−45,6%</b></td></tr><tr><td class="">Plano</td><td class="">—</td><td class="n">R$ 10.066.307</td><td class="">realizou <b>39,9%</b></td></tr><tr><td class="">Volume</td><td class="">—</td><td class="n">23.018 embalagens</td><td class="">—</td></tr><tr><td class="">Clientes que compraram</td><td class="">—</td><td class="n">41</td><td class="">—</td></tr></tbody></table></div>
+<p><b>Você caiu 45,6% em 2026</b> (de R$ 7.367.988 para R$ 4.011.784) e realizou 39,9% do plano.</p>
+<p>Faltaram R$ 6.054.523. Abaixo, onde esse valor está concentrado.</p>
+<h2><span class="n">2</span>Proposta para 2027</h2>
+<div class="tw"><table><thead><tr><th></th><th>Valor</th></tr></thead><tbody><tr><td class=""><b>Meta 2027</b></td><td class="n"><b>R$ 5.267.682</b></td></tr><tr><td class="">Sobre 2026</td><td class="n"><b>+31,3%</b></td></tr><tr><td class="">Volume</td><td class="n">23.018 → <b>22.416 embalagens (−2,6%)</b></td></tr></tbody></table></div>
+<p>A meta segue a cascata de maturidade da carteira: quem cresceu muito em 2026 recebe um salto proporcionalmente menor; quem tem carteira nova ou pouco explorada recebe mais.</p>
+<h2><span class="n">3</span>O mix da sua carteira</h2>
+<p>A empresa tem uma orientação de mix para o plano de 2027. Sua carteira hoje:</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Seu plano</th><th>Orientação</th><th>Distância</th><th>Diferença em reais</th></tr></thead><tbody><tr><td class=""><b>Adubo/fertilizante</b></td><td class="n"><b>50,3%</b></td><td class="n">45%</td><td class="n"><b>+5,3 p.p.</b></td><td class="n">R$ 2.650.811 (R$ 280.415 do alvo)</td></tr><tr><td class=""><b>Semente</b></td><td class="n"><b>33,0%</b></td><td class="n">25%</td><td class="n"><b>+8,0 p.p.</b></td><td class="n">R$ 1.738.068 (R$ 421.181 do alvo)</td></tr><tr><td class=""><b>Nutricional (foliar)</b></td><td class="n"><b>10,2%</b></td><td class="n">20%</td><td class="n"><b>−9,8 p.p.</b></td><td class="n">R$ 536.602 (−R$ 516.907 do alvo)</td></tr><tr><td class="">Biológico</td><td class="n">3,7%</td><td class="n">5%</td><td class="n">−1,3 p.p.</td><td class="n">R$ 196.641 (−R$ 66.737 do alvo)</td></tr><tr><td class="">Defensivo</td><td class="n">2,5%</td><td class="n">5%</td><td class="n">−2,5 p.p.</td><td class="n">R$ 132.640 (−R$ 130.738 do alvo)</td></tr></tbody></table></div>
+<p><b>O desvio maior é em nutricional (foliar): −9,8 p.p. da orientação.</b></p>
+<p>A categoria está abaixo porque falta presença — e é justamente onde há espaço para crescer dentro dos clientes que você já atende.</p>
+<p>A orientação <b>não muda o tamanho da meta</b>. Ela serve para direcionar onde crescer: as categorias menores precisam ganhar espaço.</p>
+<h2><span class="n">4</span>Onde está o plano não realizado</h2>
+<div class="tw"><table><thead><tr><th>Cliente</th><th>Plano 2026</th><th>Faturado</th><th>Realizou</th><th>Falta</th></tr></thead><tbody><tr><td class="">Deusdete Rodrigues Tavares</td><td class="n">R$ 2.032.375</td><td class="n">R$ 361.917</td><td class="n"><b>18%</b></td><td class="n">R$ 1.670.459</td></tr><tr><td class="">Adenilson Torquato Tavares</td><td class="n">R$ 815.640</td><td class="n">R$ 48.592</td><td class="n"><b>6%</b></td><td class="n">R$ 767.048</td></tr><tr><td class="">Luiz Eduardo Moreira Rivelli</td><td class="n">R$ 688.499</td><td class="n">R$ 25.000</td><td class="n"><b>4%</b></td><td class="n">R$ 663.499</td></tr><tr><td class="">Luis Antonio de Lima</td><td class="n">R$ 1.067.413</td><td class="n">R$ 491.070</td><td class="n">46%</td><td class="n">R$ 576.343</td></tr><tr><td class="">Vinicius Dutra de Resende</td><td class="n">R$ 532.705</td><td class="n">R$ 0</td><td class="n"><b>0%</b></td><td class="n">R$ 532.705</td></tr></tbody></table></div>
+<p><b>Esses 5 clientes somam R$ 4.210.054 de plano não realizado — quase tudo que o gap da carteira (R$ 6.054.523).</b></p>
+<p>E isso acontece porque os seus outros <b>47 clientes realizaram 63% do plano</b> (R$ 3.085.205 contra R$ 4.929.675 planejados).</p>
+<h2><span class="n">5</span>Clientes que compraram em 2025 e não voltaram</h2>
+<p><b>9 clientes.</b> Os maiores:</p>
+<div class="tw"><table><thead><tr><th>Cliente</th><th>Faturou 2025</th><th>Sugestão 2027</th></tr></thead><tbody><tr><td class="">Vinicius Dutra de Resende</td><td class="n">R$ 585.474</td><td class="n">R$ 148.644</td></tr><tr><td class="">Jorge Luiz Barbosa</td><td class="n">R$ 395.375</td><td class="n">R$ 126.718</td></tr><tr><td class="">Armando Barreto Carneiro e outro(s)</td><td class="n">R$ 133.178</td><td class="n">R$ 55.074</td></tr><tr><td class="">Murton de Carvalho Moreira</td><td class="n">R$ 102.360</td><td class="n">R$ 41.258</td></tr><tr><td class="">Antonio Carlos Madeira</td><td class="n">R$ 45.768</td><td class="n">R$ 16.869</td></tr></tbody></table></div>
+<p><b>Pergunta:</b> são perda real ou pararam por motivo que dá para resolver?</p>
+<h2><span class="n">6</span>Portfólio novo proposto</h2>
+<p><b>157 produtos que o cliente nunca comprou</b>, somando R$ 1.706.029 no plano.</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Valor</th><th>%</th></tr></thead><tbody><tr><td class="">Adubo/fertilizante</td><td class="n">R$ 896.749</td><td class="n">52,6%</td></tr><tr><td class="">Semente</td><td class="n">R$ 641.451</td><td class="n">37,6%</td></tr><tr><td class="">Nutricional (foliar)</td><td class="n">R$ 111.286</td><td class="n">6,5%</td></tr><tr><td class="">Biológico</td><td class="n">R$ 32.925</td><td class="n">1,9%</td></tr><tr><td class="">Defensivo</td><td class="n">R$ 23.616</td><td class="n">1,4%</td></tr></tbody></table></div>
+<p><span class="warn">⚠️</span> <b>Repare no nutricional (foliar):</b> só 6,5% do portfólio novo, enquanto a categoria está −9,8 p.p. da orientação.</p>
+<p>Ou falta produto para oferecer, ou não considera que o cliente compraria. Preciso saber qual dos dois — se for o primeiro, você não resolve sozinho.</p>
+<h2><span class="n">7</span>O que eu preciso de você</h2>
+<ol>
+<li><b>O mix:</b> você concorda que a carteira está concentrada em nutricional (foliar)? Em quais clientes dá para entrar com as outras categorias?</li>
+<li><b>Deusdete Rodrigues Tavares</b> realizou 18% do plano. O que aconteceu, e dá para recuperar em 2027?</li>
+<li><b>Deusdete Rodrigues Tavares</b> realizou pouco e a sugestão pede R$ 763.449 (2,11x o faturado). É realista? Se não, qual o número?</li>
+<li><b>Os 9 que não voltaram</b> — algum vale uma visita?</li>
+<li><b>O que você ajusta no app até amanhã?</b></li>
+</ol>
+<h2><span class="n">8</span>Resumo</h2>
+<ul>
+<li>Você caiu <b>−45,6%</b> em 2026, mas os outros 47 clientes bateram o plano</li>
+<li>A meta de <b>+31,3%</b> (R$ 5.267.682)</li>
+<li>Seu mix está <b>−9,8 p.p. em nutricional (foliar)</b></li>
+<li><b>5 clientes explicam</b> 70% do plano não realizado</li>
+</ul>
+<p><i>Base: planilha de 20/12/2026 e plano do app do planejamento 2027. Valores de 2025 e 2026 conferidos contra o arquivo original.</i></p></section><section id="p-rennan" class="pa" hidden><div class="cab"><h1>Rennan Resende Costa</h1><div class="d">Reunião de 22/12/2026 · 18h</div></div><p><b>Reunião de 22/12/2026 · 13h30</b> Documento para levar à conversa. Ajuste o que discordar e me devolva.</p>
+<h2><span class="n">1</span>Seu ano em números</h2>
+<div class="tw"><table><thead><tr><th></th><th>2025</th><th>2026</th><th>Variação</th></tr></thead><tbody><tr><td class="">Faturamento</td><td class="n">R$ 9.011.262</td><td class="n"><b>R$ 7.583.118</b></td><td class="n"><b>−15,8%</b></td></tr><tr><td class="">Plano</td><td class="">—</td><td class="n">R$ 9.386.546</td><td class="">realizou <b>80,8%</b></td></tr><tr><td class="">Volume</td><td class="">—</td><td class="n">4.026 embalagens</td><td class="">—</td></tr><tr><td class="">Clientes que compraram</td><td class="">—</td><td class="n">32</td><td class="">—</td></tr></tbody></table></div>
+<p><b>Você caiu 15,8% em 2026</b> (de R$ 9.011.262 para R$ 7.583.118) e realizou 80,8% do plano.</p>
+<p>Faltaram R$ 1.803.427. Abaixo, onde esse valor está concentrado.</p>
+<h2><span class="n">2</span>Proposta para 2027</h2>
+<div class="tw"><table><thead><tr><th></th><th>Valor</th></tr></thead><tbody><tr><td class=""><b>Meta 2027</b></td><td class="n"><b>R$ 9.258.957</b></td></tr><tr><td class="">Sobre 2026</td><td class="n"><b>+22,1%</b></td></tr><tr><td class="">Volume</td><td class="n">4.026 → <b>5.433 embalagens (+35,0%)</b></td></tr></tbody></table></div>
+<p>A meta segue a cascata de maturidade da carteira: quem cresceu muito em 2026 recebe um salto proporcionalmente menor; quem tem carteira nova ou pouco explorada recebe mais.</p>
+<h2><span class="n">3</span>O mix da sua carteira</h2>
+<p>A empresa tem uma orientação de mix para o plano de 2027. Sua carteira hoje:</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Seu plano</th><th>Orientação</th><th>Distância</th><th>Diferença em reais</th></tr></thead><tbody><tr><td class=""><b>Adubo/fertilizante</b></td><td class="n"><b>54,9%</b></td><td class="n">45%</td><td class="n"><b>+9,9 p.p.</b></td><td class="n">R$ 5.080.627 (R$ 914.148 do alvo)</td></tr><tr><td class=""><b>Semente</b></td><td class="n"><b>30,0%</b></td><td class="n">25%</td><td class="n"><b>+5,0 p.p.</b></td><td class="n">R$ 2.780.884 (R$ 466.174 do alvo)</td></tr><tr><td class=""><b>Nutricional (foliar)</b></td><td class="n"><b>10,7%</b></td><td class="n">20%</td><td class="n"><b>−9,3 p.p.</b></td><td class="n">R$ 987.641 (−R$ 864.127 do alvo)</td></tr><tr><td class="">Biológico</td><td class="n">3,7%</td><td class="n">5%</td><td class="n">−1,3 p.p.</td><td class="n">R$ 343.883 (−R$ 119.059 do alvo)</td></tr><tr><td class="">Defensivo</td><td class="n">0,5%</td><td class="n">5%</td><td class="n">−4,5 p.p.</td><td class="n">R$ 43.052 (−R$ 419.890 do alvo)</td></tr></tbody></table></div>
+<p><b>O desvio maior é em adubo/fertilizante: +9,9 p.p. da orientação.</b></p>
+<p>Não é para vender menos adubo/fertilizante. É que concentrar 54,9% da carteira numa categoria só deixa o resultado dependente de um produto cujo preço acompanha commodity.</p>
+<p>A orientação <b>não muda o tamanho da meta</b>. Ela serve para direcionar onde crescer: as categorias menores precisam ganhar espaço.</p>
+<h2><span class="n">4</span>Onde está o plano não realizado</h2>
+<div class="tw"><table><thead><tr><th>Cliente</th><th>Plano 2026</th><th>Faturado</th><th>Realizou</th><th>Falta</th></tr></thead><tbody><tr><td class="">Marcio Batista Tavares</td><td class="n">R$ 1.579.724</td><td class="n">R$ 151.192</td><td class="n"><b>10%</b></td><td class="n">R$ 1.428.532</td></tr><tr><td class="">Vandercy Izac Tavares</td><td class="n">R$ 2.583.690</td><td class="n">R$ 1.762.984</td><td class="n">68%</td><td class="n">R$ 820.706</td></tr><tr><td class="">Vicente de Paulo Melo</td><td class="n">R$ 509.443</td><td class="n">R$ 23.616</td><td class="n"><b>5%</b></td><td class="n">R$ 485.827</td></tr><tr><td class="">Everaldo Antonio da Costa</td><td class="n">R$ 367.804</td><td class="n">R$ 30.322</td><td class="n"><b>8%</b></td><td class="n">R$ 337.482</td></tr><tr><td class="">Amerson Maciel Campos</td><td class="n">R$ 355.439</td><td class="n">R$ 53.135</td><td class="n"><b>15%</b></td><td class="n">R$ 302.303</td></tr></tbody></table></div>
+<p><b>Esses 5 clientes somam R$ 3.374.851 de plano não realizado — mais que o gap da carteira (R$ 1.803.427).</b></p>
+<p>E isso acontece porque os seus outros <b>35 clientes realizaram 139% do plano</b> (R$ 5.561.869 contra R$ 3.990.446 planejados).</p>
+<p>Vale ler com cuidado: <b>fora esses 5, a carteira bateu e passou do plano.</b></p>
+<h2><span class="n">5</span>Clientes que compraram em 2025 e não voltaram</h2>
+<p><b>8 clientes.</b> Os maiores:</p>
+<div class="tw"><table><thead><tr><th>Cliente</th><th>Faturou 2025</th><th>Sugestão 2027</th></tr></thead><tbody><tr><td class="">Francisco da Conceicao Belo Chaves</td><td class="n">R$ 62.866</td><td class="n">R$ 21.704</td></tr><tr><td class="">Andre Luiz Rodrigues de Resende</td><td class="n">R$ 39.056</td><td class="n">R$ 10.912</td></tr><tr><td class="">Ronan Rodrigues de Resende</td><td class="n">R$ 34.950</td><td class="n">R$ 9.539</td></tr><tr><td class="">Giovanio Rogerio de Valois</td><td class="n">R$ 12.946</td><td class="n">R$ 6.273</td></tr><tr><td class="">Flavio Celio de Carvalho</td><td class="n">R$ 4.370</td><td class="n">R$ 2.097</td></tr></tbody></table></div>
+<p><b>Pergunta:</b> são perda real ou pararam por motivo que dá para resolver?</p>
+<h2><span class="n">6</span>Portfólio novo proposto</h2>
+<p><b>98 produtos que o cliente nunca comprou</b>, somando R$ 2.145.314 no plano.</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Valor</th><th>%</th></tr></thead><tbody><tr><td class="">Semente</td><td class="n">R$ 1.485.008</td><td class="n">69,2%</td></tr><tr><td class="">Adubo/fertilizante</td><td class="n">R$ 465.823</td><td class="n">21,7%</td></tr><tr><td class="">Nutricional (foliar)</td><td class="n">R$ 128.792</td><td class="n">6,0%</td></tr><tr><td class="">Biológico</td><td class="n">R$ 64.920</td><td class="n">3,0%</td></tr><tr><td class="">Máquinas</td><td class="n">R$ 770</td><td class="n">0,0%</td></tr></tbody></table></div>
+<p><span class="warn">⚠️</span> <b>Repare no nutricional (foliar):</b> só 6,0% do portfólio novo, enquanto a categoria está −9,3 p.p. da orientação.</p>
+<p>Ou falta produto para oferecer, ou não considera que o cliente compraria. Preciso saber qual dos dois — se for o primeiro, você não resolve sozinho.</p>
+<h2><span class="n">7</span>O que eu preciso de você</h2>
+<ol>
+<li><b>O mix:</b> você concorda que a carteira está concentrada em adubo/fertilizante? Em quais clientes dá para entrar com as outras categorias?</li>
+<li><b>Marcio Batista Tavares</b> realizou 10% do plano. O que aconteceu, e dá para recuperar em 2027?</li>
+<li><b>Marcio Batista Tavares</b> realizou pouco e a sugestão pede R$ 890.034 (5,89x o faturado). É realista? Se não, qual o número?</li>
+<li><b>Os 8 que não voltaram</b> — algum vale uma visita?</li>
+<li><b>O que você ajusta no app até amanhã?</b></li>
+</ol>
+<h2><span class="n">8</span>Resumo</h2>
+<ul>
+<li>Você caiu <b>−15,8%</b> em 2026, mas os outros 35 clientes bateram o plano</li>
+<li>A meta de <b>+22,1%</b> (R$ 9.258.957)</li>
+<li>Seu mix está <b>+9,9 p.p. em adubo/fertilizante</b></li>
+<li><b>5 clientes explicam</b> 187% do plano não realizado</li>
+</ul>
+<p><i>Base: planilha de 20/12/2026 e plano do app do planejamento 2027. Valores de 2025 e 2026 conferidos contra o arquivo original.</i></p></section><section id="p-diego" class="pa" hidden><div class="cab"><h1>Diego Costa Ribeiro</h1><div class="d">Reunião de 22/12/2026 · 18h</div></div><p><b>Reunião de 22/12/2026 · 15h30</b> Documento para levar à conversa. Ajuste o que discordar e me devolva.</p>
+<h2><span class="n">1</span>Seu ano em números</h2>
+<div class="tw"><table><thead><tr><th></th><th>2025</th><th>2026</th><th>Variação</th></tr></thead><tbody><tr><td class="">Faturamento</td><td class="n">R$ 5.020</td><td class="n"><b>R$ 4.774</b></td><td class=""><b>—</b></td></tr><tr><td class="">Plano</td><td class="">—</td><td class="n">R$ 0</td><td class=""><b>sem plano em 2026</b></td></tr><tr><td class="">Volume</td><td class="">—</td><td class="n">10 embalagens</td><td class="">—</td></tr><tr><td class="">Clientes que compraram</td><td class="">—</td><td class="n">4</td><td class="">—</td></tr></tbody></table></div>
+<p>Você faturou R$ 4.774 em 2026 sem plano lançado. Carteira nova, em construção.</p>
+<p>O plano de 2027 é o primeiro construído para ela.</p>
+<h2><span class="n">2</span>Proposta para 2027</h2>
+<div class="tw"><table><thead><tr><th></th><th>Valor</th></tr></thead><tbody><tr><td class=""><b>Meta 2027</b></td><td class="n"><b>R$ 5.648</b></td></tr><tr><td class="">Sobre 2026</td><td class="n"><b>+18,3%</b></td></tr><tr><td class="">Volume</td><td class="n">10 → <b>12 embalagens (+19,0%)</b></td></tr></tbody></table></div>
+<p>A meta segue a cascata de maturidade da carteira: quem cresceu muito em 2026 recebe um salto proporcionalmente menor; quem tem carteira nova ou pouco explorada recebe mais.</p>
+<h2><span class="n">3</span>O mix da sua carteira</h2>
+<p>A empresa tem uma orientação de mix para o plano de 2027. Sua carteira hoje:</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Seu plano</th><th>Orientação</th><th>Distância</th><th>Diferença em reais</th></tr></thead><tbody><tr><td class=""><b>Adubo/fertilizante</b></td><td class="n"><b>0,0%</b></td><td class="n">45%</td><td class="n"><b>−45,0 p.p.</b></td><td class="n">R$ 0 (−R$ 2.541 do alvo)</td></tr><tr><td class=""><b>Semente</b></td><td class="n"><b>0,0%</b></td><td class="n">25%</td><td class="n"><b>−25,0 p.p.</b></td><td class="n">R$ 0 (−R$ 1.412 do alvo)</td></tr><tr><td class=""><b>Nutricional (foliar)</b></td><td class="n"><b>40,1%</b></td><td class="n">20%</td><td class="n"><b>+20,1 p.p.</b></td><td class="n">R$ 2.265 (R$ 1.135 do alvo)</td></tr><tr><td class=""><b>Biológico</b></td><td class="n"><b>48,2%</b></td><td class="n">5%</td><td class="n"><b>+43,2 p.p.</b></td><td class="n">R$ 2.722 (R$ 2.440 do alvo)</td></tr><tr><td class=""><b>Defensivo</b></td><td class="n"><b>11,7%</b></td><td class="n">5%</td><td class="n"><b>+6,7 p.p.</b></td><td class="n">R$ 660 (R$ 378 do alvo)</td></tr></tbody></table></div>
+<p><b>O desvio maior é em adubo/fertilizante: −45,0 p.p. da orientação.</b></p>
+<p>A categoria está abaixo porque falta presença — e é justamente onde há espaço para crescer dentro dos clientes que você já atende.</p>
+<p>A orientação <b>não muda o tamanho da meta</b>. Ela serve para direcionar onde crescer: as categorias menores precisam ganhar espaço.</p>
+<h2><span class="n">4</span>Onde está o plano não realizado</h2>
+<p>Não há plano de 2026 para comparar. A carteira faturou R$ 4.774 e o plano de 2027 é a primeira previsão construída para ela.</p>
+<h2><span class="n">5</span>Clientes que compraram em 2025 e não voltaram</h2>
+<p>Nenhum cliente relevante deixou de comprar. É um ponto forte da carteira.</p>
+<h2><span class="n">7</span>O que eu preciso de você</h2>
+<ol>
+<li><b>O mix:</b> você concorda que a carteira está concentrada em adubo/fertilizante? Em quais clientes dá para entrar com as outras categorias?</li>
+<li><b>O que você ajusta no app até amanhã?</b></li>
+</ol>
+<h2><span class="n">8</span>Resumo</h2>
+<ul>
+<li>Carteira nova: R$ 4.774 faturados em 2026, sem plano lançado</li>
+<li>A meta de <b>+18,3%</b> (R$ 5.648)</li>
+<li>Seu mix está <b>−45,0 p.p. em adubo/fertilizante</b></li>
+</ul>
+<p><i>Base: planilha de 20/12/2026 e plano do app do planejamento 2027. Valores de 2025 e 2026 conferidos contra o arquivo original.</i></p></section><section id="p-gerson" class="pa" hidden><div class="cab"><h1>Gerson Justo Junior</h1><div class="d">Reunião de 22/12/2026 · 18h</div></div><p><b>Reunião de 22/12/2026 · 18h</b> Documento para levar à conversa. Ajuste o que discordar e me devolva.</p>
+<h2><span class="n">1</span>Seu ano em números</h2>
+<div class="tw"><table><thead><tr><th></th><th>2025</th><th>2026</th><th>Variação</th></tr></thead><tbody><tr><td class="">Faturamento</td><td class="n">R$ 13.699.157</td><td class="n"><b>R$ 13.055.239</b></td><td class="n"><b>−4,7%</b></td></tr><tr><td class="">Plano</td><td class="">—</td><td class="n">R$ 13.053.199</td><td class="">realizou <b>100,0%</b></td></tr><tr><td class="">Volume</td><td class="">—</td><td class="n">9.201 embalagens</td><td class="">—</td></tr><tr><td class="">Clientes que compraram</td><td class="">—</td><td class="n">6</td><td class="">—</td></tr></tbody></table></div>
+<p>Você <b>fechou o plano</b>: 100,0% de realização. Faturamento praticamente estável contra 2025 (−4,7%).</p>
+<p>Foi o único da equipe que bateu a meta. Vale dizer isso antes de qualquer cobrança.</p>
+<h2><span class="n">2</span>Proposta para 2027</h2>
+<div class="tw"><table><thead><tr><th></th><th>Valor</th></tr></thead><tbody><tr><td class=""><b>Meta 2027</b></td><td class="n"><b>R$ 14.258.382</b></td></tr><tr><td class="">Sobre 2026</td><td class="n"><b>+9,2%</b></td></tr><tr><td class="">Volume</td><td class="n">9.201 → <b>10.087 embalagens (+9,6%)</b></td></tr></tbody></table></div>
+<p>A meta segue a cascata de maturidade da carteira: quem cresceu muito em 2026 recebe um salto proporcionalmente menor; quem tem carteira nova ou pouco explorada recebe mais.</p>
+<h2><span class="n">3</span>O mix da sua carteira</h2>
+<p>A empresa tem uma orientação de mix para o plano de 2027. Sua carteira hoje:</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Seu plano</th><th>Orientação</th><th>Distância</th><th>Diferença em reais</th></tr></thead><tbody><tr><td class="">Adubo/fertilizante</td><td class="n">49,9%</td><td class="n">45%</td><td class="n">+4,9 p.p.</td><td class="n">R$ 7.109.558 (R$ 693.303 do alvo)</td></tr><tr><td class="">Semente</td><td class="n">21,2%</td><td class="n">25%</td><td class="n">−3,8 p.p.</td><td class="n">R$ 3.019.673 (−R$ 544.914 do alvo)</td></tr><tr><td class="">Nutricional (foliar)</td><td class="n">21,0%</td><td class="n">20%</td><td class="n">+1,0 p.p.</td><td class="n">R$ 2.995.309 (R$ 143.640 do alvo)</td></tr><tr><td class="">Biológico</td><td class="n">6,0%</td><td class="n">5%</td><td class="n">+1,0 p.p.</td><td class="n">R$ 860.429 (R$ 147.512 do alvo)</td></tr><tr><td class="">Defensivo</td><td class="n">1,9%</td><td class="n">5%</td><td class="n">−3,1 p.p.</td><td class="n">R$ 272.618 (−R$ 440.300 do alvo)</td></tr></tbody></table></div>
+<p><b>O desvio maior é em adubo/fertilizante: +4,9 p.p. da orientação.</b></p>
+<p>Não é para vender menos adubo/fertilizante. É que concentrar 49,9% da carteira numa categoria só deixa o resultado dependente de um produto cujo preço acompanha commodity.</p>
+<p>A orientação <b>não muda o tamanho da meta</b>. Ela serve para direcionar onde crescer: as categorias menores precisam ganhar espaço.</p>
+<h2><span class="n">4</span>Onde está o plano não realizado</h2>
+<p>Não há gap a recuperar: você fechou 100,0% do plano. A conversa aqui é sobre o crescimento de 2027 e o mix, não sobre o que faltou.</p>
+<h2><span class="n">5</span>Clientes que compraram em 2025 e não voltaram</h2>
+<p><b>1 cliente.</b> O maior:</p>
+<div class="tw"><table><thead><tr><th>Cliente</th><th>Faturou 2025</th><th>Sugestão 2027</th></tr></thead><tbody><tr><td class="">Maria da Consolacao Campos Resende</td><td class="n">R$ 54.289</td><td class="n">R$ 23.163</td></tr></tbody></table></div>
+<p><b>Pergunta:</b> são perda real ou pararam por motivo que dá para resolver?</p>
+<h2><span class="n">6</span>Portfólio novo proposto</h2>
+<p><b>80 produtos que o cliente nunca comprou</b>, somando R$ 1.980.380 no plano.</p>
+<div class="tw"><table><thead><tr><th>Categoria</th><th>Valor</th><th>%</th></tr></thead><tbody><tr><td class="">Adubo/fertilizante</td><td class="n">R$ 800.324</td><td class="n">40,4%</td></tr><tr><td class="">Semente</td><td class="n">R$ 793.703</td><td class="n">40,1%</td></tr><tr><td class="">Nutricional (foliar)</td><td class="n">R$ 225.819</td><td class="n">11,4%</td></tr><tr><td class="">Biológico</td><td class="n">R$ 90.753</td><td class="n">4,6%</td></tr><tr><td class="">Defensivo</td><td class="n">R$ 69.021</td><td class="n">3,5%</td></tr><tr><td class="">Máquinas</td><td class="n">R$ 759</td><td class="n">0,0%</td></tr></tbody></table></div>
+<h2><span class="n">7</span>O que eu preciso de você</h2>
+<ol>
+<li><b>O mix:</b> você concorda que a carteira está concentrada em adubo/fertilizante? Em quais clientes dá para entrar com as outras categorias?</li>
+<li><b>O 1 que não voltou</b> — vale uma visita?</li>
+<li><b>O que você ajusta no app até amanhã?</b></li>
+</ol>
+<h2><span class="n">8</span>Resumo</h2>
+<ul>
+<li>Você <b>fechou o plano</b> (100,0%) — o único da equipe</li>
+<li>A meta de <b>+9,2%</b> (R$ 14.258.382)</li>
+<li>Seu mix está <b>+4,9 p.p. em adubo/fertilizante</b></li>
+</ul>
+<p><i>Base: planilha de 20/12/2026 e plano do app do planejamento 2027. Valores de 2025 e 2026 conferidos contra o arquivo original.</i></p></section>
+
+  <footer>
+    Base: planilha de 20/12/2026 e plano do app do planejamento 2027.
+    Uma pauta por consultor, no formato de documento para ele ler e devolver.
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('.aba').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('.aba').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.querySelectorAll('.pa').forEach(p=>{
+      p.hidden = p.id !== 'p-' + b.dataset.t;
+    });
+    window.scrollTo({top:0, behavior:'smooth'});
+  };
+});
+// ao imprimir, imprime a pauta aberta
+</script>
+</body>
+</html>
