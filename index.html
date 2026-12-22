@@ -240,6 +240,7 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     <button data-t="carteira" class="on">Carteira</button>
     <button data-t="resumo" id="tabResumo" hidden>Resumo</button>
     <button data-t="safra">Calendário de safra</button>
+    <button data-t="area">Área e potencial</button>
     <button data-t="historico" id="tabHist" hidden>Alterações</button>
   </div>
 
@@ -286,6 +287,21 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
       <div style="overflow-x:auto"><table class="tb" id="tbSafra"></table></div></div>
   </section>
 
+  <section id="t-area" hidden>
+    <div class="aviso"><b>Área plantada por cultura.</b> Preencha os hectares de cada
+      cultura do cliente. É o que permite calcular o <b>valor potencial</b> — quanto ele
+      gasta com insumo no total — e a <b>penetração</b> da Cultiva nessa carteira.
+      As culturas já vêm listadas pelo que o cliente comprou em 2025 e 2026.</div>
+
+    <div class="card"><div class="hd"><h3>Valor potencial da carteira</h3>
+      <div class="lg" id="lgPot">area preenchida contra o total de clientes</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbPotCons"></table></div></div>
+
+    <div class="card"><div class="hd"><h3 id="titArea">Área por cliente e cultura</h3>
+      <div class="lg">clique no cliente para abrir · altere os hectares e saia do campo</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbArea"></table></div></div>
+  </section>
+
   <section id="t-historico" hidden>
     <div class="aviso inf"><b>Quem mudou o quê.</b> Cada alteração de volume é gravada
       pelo banco, com autor e horário. A liderança vê todas; o consultor vê a própria carteira.</div>
@@ -299,6 +315,21 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     cada consultor acessa somente a própria carteira.
   </footer>
 </div>
+
+<div id="modalCult" class="modal" hidden><div class="caixa" style="max-width:460px">
+  <div class="hd"><div><h3>Incluir cultura</h3>
+    <div style="font-size:11.5px;color:var(--faint)" id="modalCultCliente"></div></div>
+    <button class="x" id="modalCultFechar" style="font-size:20px">×</button></div>
+  <div style="padding:16px 20px">
+    <div class="campo"><label>Cultura</label>
+      <select id="modalCultSel" style="width:100%;background:var(--card-hi);
+        border:1px solid var(--line);border-radius:10px;color:var(--text);
+        font-family:inherit;font-size:14px;padding:11px 13px"></select></div>
+    <div class="campo"><label>Área (ha) — pode deixar zero e preencher depois</label>
+      <input id="modalCultArea" type="text" inputmode="decimal" placeholder="ex.: 1600"></div>
+    <button class="bt" id="modalCultOk">Incluir</button>
+  </div>
+</div></div>
 
 <div id="modal" class="modal" hidden><div class="caixa">
   <div class="hd"><div><h3>Incluir produto</h3>
@@ -330,6 +361,9 @@ let ITENS = [];         // linha de v_plano_valor
 let CATALOGO = [];
 let HIST = [];
 let EXCLUIDOS = [];     // itens tirados do plano, para poder voltar
+let AREAS = [];         // cliente_cultura: {cliente_id, cultura, area_ha, id}
+let POT = [];           // v_potencial_cliente: area, potencial, penetracao
+let gPot = null;        // grafico de potencial (declarado antes do uso)
 let METAS = [];         // meta 2027 por consultor (cascata de maturidade)
 let FCONS = '';         // consultor escolhido na barra ('' = todos); so lideranca
 const Abertos = new Set();
@@ -461,6 +495,7 @@ async function iniciar(user){
     : `<b>${curto(EU.nome)}</b> · consultor(a)`;
   document.getElementById('tabResumo').hidden = !LIDER;
   document.getElementById('tabHist').hidden = !LIDER;
+  await carregaRef();
   await carregar();
 }
 
@@ -550,12 +585,14 @@ async function carregar(){
   document.getElementById('tbCarteira').innerHTML =
     '<tbody><tr><td class="carregando">Carregando…</td></tr></tbody>';
 
-  const [rStatus, cli, itens, excl, metas] = await Promise.all([
+  const [rStatus, cli, itens, excl, metas, areas, pot] = await Promise.all([
     sb.from('plano_status').select('status,prazo,observacao').eq('id',1).maybeSingle(),
     buscarTudo('clientes', 'id,codigo,nome,consultor_id', 'nome'),
     buscarTudo('v_plano_valor', '*', 'id'),
     buscarTudo('v_plano_excluido', '*', 'atualizado_em'),
     buscarTudo('v_meta', '*', 'meta_2027'),
+    buscarTudo('cliente_cultura', 'id,cliente_id,cultura,area_ha', 'cliente_id'),
+    buscarTudo('v_potencial_cliente', '*', 'cliente_id'),
   ]);
   if (rStatus.data) PLANO = rStatus.data;
   TODOS_CLIENTES = cli;
@@ -563,6 +600,8 @@ async function carregar(){
   ITENS = itens;
   EXCLUIDOS = excl || [];
   METAS = metas || [];
+  AREAS = areas || [];
+  POT = pot || [];
   HIST = [];
 
   aplicaFiltroCons();
@@ -586,6 +625,7 @@ function desenhaTudo(){
   desenhaStatus(); desenhaKpis(); desenhaCarteira();
   if (LIDER){ desenhaCons(); desenhaClasse(); desenhaMix(); carregaHistorico(); }
   desenhaSafra();
+  carregaRef().then(()=>{ if (!document.getElementById('t-area').hidden) desenhaArea(); });
 }
 
 function desenhaStatus(){
@@ -1202,16 +1242,280 @@ function desenhaSafra(){
     }).join('')}</tbody>`;
 }
 
+
+/* =====================================================================
+   AREA POR CULTURA E VALOR POTENCIAL
+   ---------------------------------------------------------------------
+   O potencial e area x R$/ha de insumo da cultura (cultura_referencia).
+   A penetracao e faturado 2026 / potencial: quanto da demanda do cliente
+   a Cultiva ja atende. O gap e o que sobra para conquistar.
+   ===================================================================== */
+const REF = {};   // cultura -> R$/ha (preenchido em carregaRef)
+
+async function carregaRef(){
+  if (Object.keys(REF).length) return;
+  const { data } = await sb.from('cultura_referencia').select('cultura,valor_ha');
+  for (const r of (data||[])) REF[r.cultura] = Number(r.valor_ha||0);
+}
+
+function areasDoCliente(id){
+  return AREAS.filter(a => String(a.cliente_id) === String(id));
+}
+function potencialCliente(id){
+  return areasDoCliente(id).reduce((s,a)=>
+    s + Number(a.area_ha||0) * (REF[a.cultura]||0), 0);
+}
+function areaTotalCliente(id){
+  return areasDoCliente(id).reduce((s,a)=>s + Number(a.area_ha||0), 0);
+}
+function registroPot(id){
+  return POT.find(p => String(p.cliente_id) === String(id)) || {};
+}
+
+/* grava a area. 0 e valor legitimo ("nao plantou"), por isso nao bloqueia;
+   vazio apaga a linha, para o cliente poder tirar uma cultura da lista. */
+async function salvarArea(inp){
+  const id = Number(inp.dataset.area);
+  const v = inp.value.trim().replace(/\./g,'').replace(',','.');
+  inp.classList.remove('salvo','alt');
+  inp.classList.add('salvando');
+
+  if (v === ''){
+    const { error } = await sb.from('cliente_cultura').delete().eq('id', id);
+    if (error){ inp.classList.remove('salvando'); inp.classList.add('alt');
+      alert('Não foi possível remover: ' + error.message); return; }
+    AREAS = AREAS.filter(a => Number(a.id) !== id);
+    inp.classList.remove('salvando');
+    await recarregaPotencial();
+    desenhaArea();
+    return;
+  }
+
+  const n = Number(v);
+  if (!isFinite(n) || n < 0){
+    inp.classList.remove('salvando'); inp.classList.add('alt');
+    alert('Área inválida.'); return;
+  }
+  const { error } = await sb.from('cliente_cultura')
+    .update({ area_ha: n, atualizado_em: new Date().toISOString() })
+    .eq('id', id);
+  if (error){ inp.classList.remove('salvando'); inp.classList.add('alt');
+    alert('Não foi possível salvar: ' + error.message); return; }
+  const a = AREAS.find(x => Number(x.id) === id);
+  if (a) a.area_ha = n;
+  inp.classList.remove('salvando'); inp.classList.add('salvo');
+  setTimeout(()=>inp.classList.remove('salvo'), 900);
+  await recarregaPotencial();
+  desenhaArea();
+}
+
+/* incluir uma cultura que nao estava na lista */
+async function incluirCultura(cliId, cultura, area){
+  if (!cultura) return;
+  const { data, error } = await sb.from('cliente_cultura')
+    .insert({ cliente_id: cliId, cultura, area_ha: area || 0 })
+    .select('id,cliente_id,cultura,area_ha').single();
+  if (error){
+    alert(error.code === '23505' ? 'Essa cultura já está na lista.'
+      : 'Não foi possível incluir: ' + error.message);
+    return;
+  }
+  AREAS.push(data);
+  await recarregaPotencial();
+  Abertos.add(cliId);
+  desenhaArea();
+}
+
+/* Modal de cultura. O prompt() do navegador era feio e quebrava no celular;
+   aqui o consultor escolhe numa lista e ja digita os hectares. */
+function abreModalCultura(cliId, culturas){
+  const ja = new Set(areasDoCliente(cliId).map(a=>a.cultura));
+  const livres = culturas.filter(k=>!ja.has(k));
+  const cli = TODOS_CLIENTES.find(c=>String(c.id)===String(cliId)) || {};
+  document.getElementById('modalCultCliente').textContent = cli.nome || '';
+  const sel = document.getElementById('modalCultSel');
+  sel.innerHTML = livres.length
+    ? livres.map(k=>`<option value="${k}">${k} — ${
+        REF[k] ? 'R$ '+num(REF[k])+'/ha' : 'sem referência de R$/ha'}</option>`).join('')
+    : '<option value="">(todas as culturas já estão na lista)</option>';
+  document.getElementById('modalCultArea').value = '';
+  document.getElementById('modalCult').hidden = false;
+  if (livres.length) sel.focus();
+  const ok = document.getElementById('modalCultOk');
+  ok.onclick = async ()=>{
+    const cu = sel.value;
+    if (!cu) { document.getElementById('modalCult').hidden = true; return; }
+    const raw = document.getElementById('modalCultArea').value.trim()
+      .replace(/\./g,'').replace(',','.');
+    const n = raw === '' ? 0 : Number(raw);
+    if (!isFinite(n) || n < 0){ alert('Área inválida.'); return; }
+    document.getElementById('modalCult').hidden = true;
+    await incluirCultura(cliId, cu, n);
+  };
+}
+
+async function recarregaPotencial(){
+  const { data } = await sb.from('v_potencial_cliente').select('*');
+  POT = data || [];
+}
+
+function pillPen(p){
+  if (p == null) return '<span class="pill neu">sem área</span>';
+  const v = p*100;
+  const cls = v >= 70 ? 'ok' : v >= 35 ? 'mid' : 'bad';
+  return `<span class="pill ${cls}">${pct(v,0)}</span>`;
+}
+
+function desenhaArea(){
+  const tb = document.getElementById('tbArea');
+  const edit = podeEditar();
+  const culturas = Object.keys(REF).sort();
+
+  let html = '', tArea = 0, tPot = 0, tFat = 0, nPreench = 0;
+  for (const c of CLIENTES){
+    const as = areasDoCliente(c.id);
+    const ar = areaTotalCliente(c.id);
+    const po = potencialCliente(c.id);
+    const rp = registroPot(c.id);
+    const fat = Number(rp.fat_2026 || 0);
+    const pen = po > 0 ? fat/po : null;
+    if (ar > 0) nPreench++;
+    tArea += ar; tPot += po; tFat += fat;
+    const ab = Abertos.has(c.id);
+    html += `<tr class="cli" data-cli="${c.id}">
+      <td><span class="seta ${ab?'ab':''}">▶</span>
+        <b style="font-weight:600">${c.nome}</b>
+        <span style="color:var(--faint);font-size:10.5px;margin-left:5px">${c.codigo}</span></td>
+      <td class="n">${ar ? num(ar)+' ha' : '<span style="color:var(--faint)">—</span>'}</td>
+      <td class="n"><b>${po ? brl(po) : '—'}</b></td>
+      <td class="n" style="color:var(--faint)">${fat ? brl(fat) : '—'}</td>
+      <td class="n">${pillPen(pen)}</td>
+      <td class="n"><b style="color:${po-fat>0?'var(--gold)':'var(--green)'}">
+        ${po ? brl(Math.max(po-fat,0)) : '—'}</b></td>
+      <td class="n">${edit?`<button class="b sm" data-addc="${c.id}"
+        title="incluir cultura">+</button>`:''}</td>
+    </tr>`;
+    if (ab){
+      if (!as.length){
+        html += `<tr class="sub"><td colspan="7" style="color:var(--faint)">
+          Nenhuma cultura cadastrada — use + para incluir.</td></tr>`;
+      }
+      for (const a of as){
+        const ref = REF[a.cultura] || 0;
+        const p = Number(a.area_ha||0) * ref;
+        html += `<tr class="sub">
+          <td style="padding-left:34px">${a.cultura}
+            <div style="font-size:10.5px;color:${ref?'var(--faint)':'var(--danger)'}">
+              ${ref ? 'R$ '+num(ref)+'/ha de insumo'
+                    : 'sem referência de R$/ha — o potencial fica zero'}</div></td>
+          <td class="n">${edit
+            ? `<input class="num" data-area="${a.id}" value="${Number(a.area_ha||0).toFixed(0)}">`
+            : num(a.area_ha)}</td>
+          <td class="n">${p ? brl(p) : '—'}</td>
+          <td></td><td></td><td></td>
+          <td class="n">${edit?`<button class="x" data-delarea="${a.id}"
+            title="remover cultura">×</button>`:''}</td>
+        </tr>`;
+      }
+    }
+  }
+
+  const penTot = tPot > 0 ? tFat/tPot : null;
+  tb.innerHTML = `<thead><tr><th>Cliente / cultura</th>
+    <th class="n">Área</th><th class="n">Potencial 2027</th>
+    <th class="n">Faturado 2026</th><th class="n">Penetração</th>
+    <th class="n">Gap</th><th class="n" style="width:34px"></th></tr></thead>
+    <tbody>${html}</tbody>
+    <tfoot><tr><td>Total · ${nPreench} de ${CLIENTES.length} com área</td>
+      <td class="n">${num(tArea)} ha</td><td class="n">${brl(tPot)}</td>
+      <td class="n">${brl(tFat)}</td><td class="n">${pillPen(penTot)}</td>
+      <td class="n">${brl(Math.max(tPot-tFat,0))}</td><td></td></tr></tfoot>`;
+
+  tb.querySelectorAll('tr.cli').forEach(tr=>{
+    tr.onclick = e=>{
+      if (e.target.tagName === 'BUTTON') return;
+      const k = Number(tr.dataset.cli);
+      Abertos.has(k) ? Abertos.delete(k) : Abertos.add(k);
+      desenhaArea();
+    };
+  });
+  tb.querySelectorAll('[data-area]').forEach(inp=>{
+    inp.onclick = e=>e.stopPropagation();
+    inp.onchange = ()=> salvarArea(inp);
+  });
+  tb.querySelectorAll('[data-delarea]').forEach(b=>{
+    b.onclick = async e=>{
+      e.stopPropagation();
+      const id = Number(b.dataset.delarea);
+      const { error } = await sb.from('cliente_cultura').delete().eq('id', id);
+      if (error){ alert('Não foi possível remover: ' + error.message); return; }
+      AREAS = AREAS.filter(a => Number(a.id) !== id);
+      await recarregaPotencial();
+      desenhaArea();
+    };
+  });
+  tb.querySelectorAll('[data-addc]').forEach(b=>{
+    b.onclick = e=>{
+      e.stopPropagation();
+      abreModalCultura(Number(b.dataset.addc), culturas);
+    };
+  });
+
+  desenhaPotCons(tArea, tPot, tFat, nPreench);
+}
+
+/* resumo por consultor: onde esta o dinheiro nao capturado */
+function desenhaPotCons(){
+  const tb = document.getElementById('tbPotCons');
+  if (!tb) return;
+  const porCons = {};
+  for (const c of CLIENTES){
+    const k = c.consultor_id;
+    const o = porCons[k] = porCons[k] || {area:0, pot:0, fat:0, n:0, preench:0, nome:''};
+    const ar = areaTotalCliente(c.id), po = potencialCliente(c.id);
+    const rp = registroPot(c.id);
+    o.area += ar; o.pot += po; o.fat += Number(rp.fat_2026||0);
+    o.n++; if (ar > 0) o.preench++;
+    const it = ITENS.find(i => String(i.consultor_id) === String(k));
+    if (it) o.nome = it.consultor_nome;
+  }
+  const linhas = Object.values(porCons).sort((a,b)=>b.pot-a.pot);
+  tb.innerHTML = `<thead><tr><th>Consultor</th><th class="n">Clientes</th>
+    <th class="n">Área</th><th class="n">Potencial</th><th class="n">Faturado 2026</th>
+    <th class="n">Penetração</th><th class="n">Gap a conquistar</th></tr></thead>
+    <tbody>${linhas.map(o=>{
+      const pen = o.pot>0 ? o.fat/o.pot : null;
+      return `<tr><td><b style="font-weight:600">${curto(o.nome||'—')}</b>
+        <span style="color:var(--faint);font-size:10.5px">
+          ${o.preench}/${o.n} preenchidos</span></td>
+        <td class="n">${o.n}</td>
+        <td class="n">${o.area ? num(o.area)+' ha' : '—'}</td>
+        <td class="n"><b>${o.pot ? brl(o.pot) : '—'}</b></td>
+        <td class="n">${o.fat ? brl(o.fat) : '—'}</td>
+        <td class="n">${pillPen(pen)}</td>
+        <td class="n"><b style="color:var(--gold)">${o.pot?brl(Math.max(o.pot-o.fat,0)):'—'}</b></td>
+      </tr>`;
+    }).join('')}</tbody>`;
+
+  const tPot = linhas.reduce((s,o)=>s+o.pot,0);
+  const tFat = linhas.reduce((s,o)=>s+o.fat,0);
+  document.getElementById('lgPot').innerHTML = tPot
+    ? `potencial de <b>${brl(tPot)}</b> · faturado <b>${brl(tFat)}</b> ·
+       penetração <b>${pct(tFat/tPot*100,0)}</b> · gap <b>${brl(tPot-tFat)}</b>`
+    : 'preencha a área dos clientes para calcular';
+}
+
 /* ---------------- abas e export ---------------- */
 document.querySelectorAll('#tabs button').forEach(b=>{
   b.onclick = ()=>{
     document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
-    ['carteira','resumo','safra','historico'].forEach(t=>{
+    ['carteira','resumo','safra','area','historico'].forEach(t=>{
       const el = document.getElementById('t-'+t);
       if (el) el.hidden = t !== b.dataset.t;
     });
     if (b.dataset.t === 'safra') desenhaSafra();
+    if (b.dataset.t === 'area') desenhaArea();
     // ⚠️ grafico criado com a aba oculta nasce com largura 5px: o Chart.js mede
     // o container no momento da criacao. Por isso o mix e desenhado AQUI, com a
     // aba ja visivel, e nao apenas no desenhaTudo().
@@ -1220,6 +1524,13 @@ document.querySelectorAll('#tabs button').forEach(b=>{
     window.scrollTo({top:0, behavior:'smooth'});
   };
 });
+
+document.getElementById('modalCultFechar').onclick = ()=>{
+  document.getElementById('modalCult').hidden = true;
+};
+document.getElementById('modalCult').onclick = e=>{
+  if (e.target.id === 'modalCult') e.currentTarget.hidden = true;
+};
 
 document.getElementById('btExport').onclick = ()=>{
   const cab = ['Consultor','Cliente','Codigo','Produto','Fornecedor','Cultura','Grupo',
