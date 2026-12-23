@@ -300,6 +300,10 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     <div class="card"><div class="hd"><h3 id="titArea">Área por cliente e cultura</h3>
       <div class="lg">clique no cliente para abrir · altere os hectares e saia do campo</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbArea"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Mercado onde a carteira está</h3>
+      <div class="lg" id="lgMerc">potencial do município (IBGE 2025) x o que faturamos ali</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbMerc"></table></div></div>
   </section>
 
   <section id="t-historico" hidden>
@@ -603,7 +607,7 @@ async function carregar(){
     buscarTudo('v_meta', '*', 'meta_2027'),
     buscarTudo('cliente_cultura', 'id,cliente_id,cultura,area_ha', 'cliente_id'),
     buscarTudo('v_potencial_cliente', '*', 'cliente_id'),
-    buscarTudo('cliente_municipio', 'id,cliente_id,cod_ibge', 'cliente_id'),
+    buscarTudo('v_cliente_municipio', 'id,cliente_id,cod_ibge,peso,municipio,uf,area_ha,potencial_insumos,fat_2026', 'cliente_id'),
   ]);
   if (rStatus.data) PLANO = rStatus.data;
   TODOS_CLIENTES = cli;
@@ -1438,13 +1442,16 @@ function renderMun(termo){
 }
 
 async function incluirMunicipio(cod){
-  const { data, error } = await sb.from('cliente_municipio')
-    .insert({ cliente_id: modalMunClienteId, cod_ibge: cod })
-    .select('id,cliente_id,cod_ibge').single();
-  if (error){
-    if (error.code === '23505'){ /* ja existe */ }
-    else { alert('Não foi possível incluir: ' + error.message); return; }
-  } else MUNS.push(data);
+  const cliId = modalMunClienteId;
+  const { error } = await sb.from('cliente_municipio')
+    .insert({ cliente_id: cliId, cod_ibge: cod });
+  if (error && error.code !== '23505'){
+    alert('Não foi possível incluir: ' + error.message); return;
+  }
+  // rele da view: traz nome, area, potencial e faturamento do par
+  const linhas = await buscarTudo('v_cliente_municipio',
+    'id,cliente_id,cod_ibge,peso,municipio,uf,area_ha,potencial_insumos,fat_2026', 'cliente_id');
+  MUNS = linhas;
   document.getElementById('modalMun').hidden = true;
   desenhaArea();
 }
@@ -1467,12 +1474,69 @@ function munsCell(cliId, edit){
   }
   const chips = ms.map(m=>{
     const mp = MUNPOT[m.cod_ibge];
-    const nome = mp ? mp.nome : m.cod_ibge;
-    return `<span class="pill neu" style="margin-right:4px;white-space:nowrap">${nome}
+    const nome = m.municipio || (mp ? mp.nome : m.cod_ibge);
+    const pctFat = m.peso != null ? num(m.peso)+'%' : '';
+    return `<span class="pill neu" style="margin-right:4px;white-space:nowrap"
+        title="${m.fat_2026 ? brl(Number(m.fat_2026))+' faturados em 2026 aqui' : 'sem faturamento em 2026'}">${nome}${pctFat?' · '+pctFat:''}
       ${edit?`<button class="x" data-delmun="${m.id}" style="font-size:11px;padding:0 2px"
         title="remover">×</button>`:''}</span>`;
   }).join('');
   return chips + (edit ? ` <button class="b sm" data-addmun="${cliId}">+</button>` : '');
+}
+
+/* mercado por municipio: potencial do IBGE x faturamento dos clientes ali.
+   O potencial e do municipio (nao do cliente), entao soma-se uma vez so. */
+function desenhaMerc(){
+  const tb = document.getElementById('tbMerc');
+  if (!tb) return;
+  const porMun = {};
+  for (const m of munsDoEscopo()){
+    const k = m.cod_ibge;
+    if (!porMun[k]) porMun[k] = {
+      nome: m.municipio, uf: m.uf, area: Number(m.area_ha||0),
+      pot: Number(m.potencial_insumos||0), fat: 0, clientes: new Set()
+    };
+    porMun[k].fat += Number(m.fat_2026||0);
+    porMun[k].clientes.add(m.cliente_id);
+  }
+  const linhas = Object.values(porMun).sort((a,b)=> b.pot - a.pot);
+  if (!linhas.length){
+    tb.innerHTML = '<tbody><tr><td class="carregando">Nenhum cliente com município ainda.</td></tr></tbody>';
+    return;
+  }
+  let tPot = 0, tFat = 0, html = '';
+  for (const m of linhas){
+    tPot += m.pot; tFat += m.fat;
+    const part = m.pot > 0 ? m.fat/m.pot : null;
+    html += `<tr>
+      <td><b style="font-weight:600">${m.nome}</b>
+        <span style="color:var(--faint);font-size:10.5px;margin-left:4px">${m.uf}</span></td>
+      <td class="n">${m.area ? num(m.area)+' ha' : '—'}</td>
+      <td class="n">${m.pot ? brl(m.pot) : '—'}</td>
+      <td class="n">${m.fat ? brl(m.fat) : '—'}</td>
+      <td class="n">${part == null ? '—' : pillPen(part)}</td>
+      <td class="n">${m.clientes.size}</td>
+      <td class="n" style="color:var(--gold)">${m.pot-m.fat > 0 ? brl(m.pot-m.fat) : '—'}</td>
+    </tr>`;
+  }
+  const partT = tPot > 0 ? tFat/tPot : null;
+  tb.innerHTML = `<thead><tr><th>Município</th><th class="n">Área (IBGE)</th>
+    <th class="n">Potencial</th><th class="n">Faturado 2026</th>
+    <th class="n">Participação</th><th class="n">Clientes</th>
+    <th class="n">Gap</th></tr></thead>
+    <tbody>${html}</tbody>
+    <tfoot><tr><td>Total · ${linhas.length} municípios</td>
+      <td class="n">${num(linhas.reduce((s,m)=>s+m.area,0))} ha</td>
+      <td class="n">${brl(tPot)}</td><td class="n">${brl(tFat)}</td>
+      <td class="n">${pillPen(partT)}</td>
+      <td class="n">${new Set(munsDoEscopo().map(m=>m.cliente_id)).size}</td>
+      <td class="n">${brl(Math.max(tPot-tFat,0))}</td></tr></tfoot>`;
+}
+
+/* municipios dos clientes no recorte atual (respeita filtro de consultor) */
+function munsDoEscopo(){
+  const ids = new Set(CLIENTES.map(c=>c.id));
+  return MUNS.filter(m => ids.has(m.cliente_id));
 }
 
 function desenhaArea(){
@@ -1556,6 +1620,7 @@ function desenhaArea(){
     inp.onclick = e=>e.stopPropagation();
     inp.onchange = ()=> salvarArea(inp);
   });
+  desenhaMerc();
   tb.querySelectorAll('[data-delarea]').forEach(b=>{
     b.onclick = async e=>{
       e.stopPropagation();
