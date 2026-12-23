@@ -301,6 +301,14 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
       <div class="lg">clique no cliente para abrir · altere os hectares e saia do campo</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbArea"></table></div></div>
 
+    <div class="card"><div class="hd"><h3>Potencial por categoria</h3>
+      <div class="lg" id="lgCatPot">área declarada x R$/ha de insumo de cada categoria</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbCatPot"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Referência de R$/ha por cultura e categoria</h3>
+      <div class="lg">é esta matriz que gera o potencial · confira os números com a realidade da região</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbMatriz"></table></div></div>
+
     <div class="card"><div class="hd"><h3>Mercado onde a carteira está</h3>
       <div class="lg" id="lgMerc">potencial do município (IBGE 2025) x o que faturamos ali</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbMerc"></table></div></div>
@@ -1266,12 +1274,50 @@ function desenhaSafra(){
    A penetracao e faturado 2026 / potencial: quanto da demanda do cliente
    a Cultiva ja atende. O gap e o que sobra para conquistar.
    ===================================================================== */
-const REF = {};   // cultura -> R$/ha (preenchido em carregaRef)
+const REF = {};        // cultura -> R$/ha total (soma das 5 categorias)
+const CULTCAT = {};    // cultura -> {Categoria: R$/ha}
+const CATS = ['Adubo','Semente','Defensivo','Foliar','Biológico'];
 
 async function carregaRef(){
   if (Object.keys(REF).length) return;
-  const { data } = await sb.from('cultura_referencia').select('cultura,valor_ha');
-  for (const r of (data||[])) REF[r.cultura] = Number(r.valor_ha||0);
+  const [ref, cat] = await Promise.all([
+    sb.from('cultura_referencia').select('cultura,valor_ha'),
+    sb.from('cultura_categoria').select('cultura,categoria,valor_ha'),
+  ]);
+  for (const r of (ref.data||[])) REF[r.cultura] = Number(r.valor_ha||0);
+  for (const r of (cat.data||[])){
+    CULTCAT[r.cultura] = CULTCAT[r.cultura] || {};
+    CULTCAT[r.cultura][r.categoria] = Number(r.valor_ha||0);
+  }
+}
+
+/* potencial por categoria da carteira: area declarada x R$/ha da matriz */
+function potencialCategoria(){
+  const o = {}; CATS.forEach(c => o[c] = 0);
+  for (const a of AREAS){
+    const k = CULTCAT[a.cultura] || {};
+    for (const c of CATS) o[c] += Number(a.area_ha||0) * (k[c]||0);
+  }
+  return o;
+}
+/* faturado 2026 por categoria (classe) no recorte.
+   Fonte: v_faturamento_classe (historico completo, nao os itens do plano —
+   o plano so tem o que virou linha de plano, e faltavam ~R$ 130 mil). */
+let FATCLASSE = [];   // {cliente_id, classe, fat_2026}
+
+async function carregaFatClasse(){
+  if (FATCLASSE.length) return;
+  FATCLASSE = await buscarTudo('v_faturamento_classe', 'cliente_id,classe,fat_2026', 'cliente_id');
+}
+
+function faturadoCategoria(){
+  const o = {}; CATS.forEach(c => o[c] = 0);
+  const ids = new Set(CLIENTES.map(c => c.id));
+  for (const r of FATCLASSE){
+    if (!ids.has(r.cliente_id)) continue;
+    if (o[r.classe] !== undefined) o[r.classe] += Number(r.fat_2026||0);
+  }
+  return o;
 }
 
 function areasDoCliente(id){
@@ -1484,6 +1530,83 @@ function munsCell(cliId, edit){
   return chips + (edit ? ` <button class="b sm" data-addmun="${cliId}">+</button>` : '');
 }
 
+/* matriz de referencia: cultura x categoria, R$/ha de insumo */
+function desenhaMatriz(){
+  const tb = document.getElementById('tbMatriz');
+  if (!tb) return;
+  const culs = Object.keys(CULTCAT).sort();
+  if (!culs.length){
+    tb.innerHTML = '<tbody><tr><td class="carregando">Carregando…</td></tr></tbody>';
+    return;
+  }
+  tb.innerHTML = `<thead><tr><th>Cultura</th>
+    ${CATS.map(c=>`<th class="n">${NOME_CAT[c]||c}</th>`).join('')}
+    <th class="n">Total R$/ha</th></tr></thead>
+    <tbody>${culs.map(k=>{
+      const o = CULTCAT[k] || {};
+      const tot = CATS.reduce((s,c)=>s+(o[c]||0),0);
+      return `<tr><td><b style="font-weight:600">${k}</b></td>
+        ${CATS.map(c=>`<td class="n">${o[c] ? num(o[c]) : '—'}</td>`).join('')}
+        <td class="n"><b>${num(tot)}</b></td></tr>`;
+    }).join('')}</tbody>`;
+}
+
+/* potencial por categoria do MERCADO: area do IBGE nos municipios da carteira
+   x R$/ha de cada categoria. E o mercado onde a Cultiva atua, nao a area
+   declarada pelo consultor (que e pequena e ainda esta sendo preenchida). */
+let MUNCAT = [];   // v_municipio_pot_categoria dos municipios da carteira
+
+async function carregaMunCat(){
+  if (MUNCAT.length) return;
+  const cids = [...new Set(MUNS.map(m => m.cod_ibge))];
+  if (!cids.length) return;
+  let out = [];
+  for (let i = 0; i < cids.length; i += 60){
+    const { data, error } = await sb.from('v_municipio_pot_categoria')
+      .select('cod_ibge,categoria,area_ha,potencial').in('cod_ibge', cids.slice(i, i+60));
+    if (error) throw error;
+    out = out.concat(data || []);
+  }
+  MUNCAT = out;
+}
+
+function desenhaCatPot(){
+  const tb = document.getElementById('tbCatPot');
+  if (!tb) return;
+  const emEscopo = new Set(munsDoEscopo().map(m => m.cod_ibge));
+  const pot = {}; CATS.forEach(c => pot[c] = 0);
+  for (const r of MUNCAT){
+    if (!emEscopo.has(r.cod_ibge)) continue;
+    if (pot[r.categoria] !== undefined) pot[r.categoria] += Number(r.potencial||0);
+  }
+  const fat = faturadoCategoria();
+  const tPot = CATS.reduce((s,c)=>s+pot[c],0);
+  const tFat = CATS.reduce((s,c)=>s+fat[c],0);
+  if (!tPot){
+    tb.innerHTML = '<tbody><tr><td class="carregando">Carregando o mercado dos municípios da carteira…</td></tr></tbody>';
+    return;
+  }
+  tb.innerHTML = `<thead><tr><th>Categoria</th><th class="n">Potencial</th>
+    <th class="n">% do total</th><th class="n">Faturado 2026</th>
+    <th class="n">Penetração</th><th class="n">Gap</th></tr></thead>
+    <tbody>${CATS.slice().sort((a,b)=>pot[b]-pot[a]).map(c=>{
+      const p = pot[c], f = fat[c] || 0;
+      const pen = p > 0 ? f/p : null;
+      return `<tr><td><b style="font-weight:600">${NOME_CAT[c]||c}</b></td>
+        <td class="n"><b>${brl(p)}</b></td>
+        <td class="n">${pct(p/tPot*100,1)}</td>
+        <td class="n">${f ? brl(f) : '—'}</td>
+        <td class="n">${pillPen(pen)}</td>
+        <td class="n" style="color:var(--gold)">${brl(Math.max(p-f,0))}</td></tr>`;
+    }).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${brl(tPot)}</td><td class="n">100%</td>
+      <td class="n">${brl(tFat)}</td><td class="n">${pillPen(tFat/tPot)}</td>
+      <td class="n">${brl(Math.max(tPot-tFat,0))}</td></tr></tfoot>`;
+  document.getElementById('lgCatPot').innerHTML =
+    `mercado dos municípios da carteira (IBGE 2025) · potencial <b>${brl(tPot)}</b> · ` +
+    `faturado <b>${brl(tFat)}</b> · penetração <b>${pct(tFat/tPot*100,0)}</b>`;
+}
+
 /* mercado por municipio: potencial do IBGE x faturamento dos clientes ali.
    O potencial e do municipio (nao do cliente), entao soma-se uma vez so. */
 function desenhaMerc(){
@@ -1577,11 +1700,16 @@ function desenhaArea(){
       for (const a of as){
         const ref = REF[a.cultura] || 0;
         const p = Number(a.area_ha||0) * ref;
+        const kc = CULTCAT[a.cultura] || {};
+        const ha = Number(a.area_ha||0);
         html += `<tr class="sub">
           <td style="padding-left:34px">${a.cultura}
             <div style="font-size:10.5px;color:${ref?'var(--faint)':'var(--danger)'}">
               ${ref ? 'R$ '+num(ref)+'/ha de insumo'
-                    : 'sem referência de R$/ha — o potencial fica zero'}</div></td>
+                    : 'sem referência de R$/ha — o potencial fica zero'}</div>
+            ${ha > 0 && ref ? `<div style="font-size:10px;color:var(--faint);margin-top:3px">
+              ${CATS.filter(c=>kc[c]>0).map(c=>`${NOME_CAT[c]||c} ${num(kc[c])}/ha = ${brl(ha*kc[c])}`).join(' · ')}
+            </div>` : ''}</td>
           <td></td>
           <td class="n">${edit
             ? `<input class="num" data-area="${a.id}" value="${Number(a.area_ha||0).toFixed(0)}">`
@@ -1620,6 +1748,9 @@ function desenhaArea(){
     inp.onclick = e=>e.stopPropagation();
     inp.onchange = ()=> salvarArea(inp);
   });
+  desenhaMatriz();
+  desenhaCatPot();
+  Promise.all([carregaMunCat(), carregaFatClasse()]).then(()=> desenhaCatPot()).catch(()=>{});
   desenhaMerc();
   tb.querySelectorAll('[data-delarea]').forEach(b=>{
     b.onclick = async e=>{
