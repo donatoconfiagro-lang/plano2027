@@ -316,6 +316,14 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
   </footer>
 </div>
 
+<div id="modalMun" class="modal" hidden><div class="caixa" style="max-width:620px">
+  <div class="hd"><div><h3>Município do cliente</h3>
+    <div style="font-size:11.5px;color:var(--faint)" id="modalMunCliente"></div></div>
+    <button class="x" id="modalMunFechar" style="font-size:20px">×</button></div>
+  <div class="busca"><input id="modalMunBusca" placeholder="Buscar município (nome ou UF)…"></div>
+  <div class="lista" id="modalMunLista"></div>
+</div></div>
+
 <div id="modalCult" class="modal" hidden><div class="caixa" style="max-width:460px">
   <div class="hd"><div><h3>Incluir cultura</h3>
     <div style="font-size:11.5px;color:var(--faint)" id="modalCultCliente"></div></div>
@@ -362,6 +370,8 @@ let CATALOGO = [];
 let HIST = [];
 let EXCLUIDOS = [];     // itens tirados do plano, para poder voltar
 let AREAS = [];         // cliente_cultura: {cliente_id, cultura, area_ha, id}
+let MUNS = [];          // cliente_municipio: {cliente_id, cod_ibge, id}
+let modalMunClienteId = null;
 let POT = [];           // v_potencial_cliente: area, potencial, penetracao
 let gPot = null;        // grafico de potencial (declarado antes do uso)
 let METAS = [];         // meta 2027 por consultor (cascata de maturidade)
@@ -585,7 +595,7 @@ async function carregar(){
   document.getElementById('tbCarteira').innerHTML =
     '<tbody><tr><td class="carregando">Carregando…</td></tr></tbody>';
 
-  const [rStatus, cli, itens, excl, metas, areas, pot] = await Promise.all([
+  const [rStatus, cli, itens, excl, metas, areas, pot, muns] = await Promise.all([
     sb.from('plano_status').select('status,prazo,observacao').eq('id',1).maybeSingle(),
     buscarTudo('clientes', 'id,codigo,nome,consultor_id', 'nome'),
     buscarTudo('v_plano_valor', '*', 'id'),
@@ -593,6 +603,7 @@ async function carregar(){
     buscarTudo('v_meta', '*', 'meta_2027'),
     buscarTudo('cliente_cultura', 'id,cliente_id,cultura,area_ha', 'cliente_id'),
     buscarTudo('v_potencial_cliente', '*', 'cliente_id'),
+    buscarTudo('cliente_municipio', 'id,cliente_id,cod_ibge', 'cliente_id'),
   ]);
   if (rStatus.data) PLANO = rStatus.data;
   TODOS_CLIENTES = cli;
@@ -602,6 +613,7 @@ async function carregar(){
   METAS = metas || [];
   AREAS = areas || [];
   POT = pot || [];
+  MUNS = muns || [];
   HIST = [];
 
   aplicaFiltroCons();
@@ -1366,6 +1378,103 @@ function pillPen(p){
   return `<span class="pill ${cls}">${pct(v,0)}</span>`;
 }
 
+
+/* =====================================================================
+   MUNICIPIO DO CLIENTE
+   ---------------------------------------------------------------------
+   Um cliente pode ter fazenda em mais de um municipio — por isso a lista
+   aceita varios. Com o municipio, o app cruza a area que o consultor
+   declarou (cliente_cultura) com a area oficial do IBGE e chega ao
+   potencial de mercado do municipio.
+   ===================================================================== */
+let CATMUN = [];      // v_municipio_potencial (carrega sob demanda)
+let MUNPOT = {};      // cod_ibge -> {nome, uf, area_ha, potencial_insumos}
+
+async function carregaMunCat(){
+  if (CATMUN.length) return;
+  // 5.243 municipios: a API corta em 1.000 por requisicao, entao pagina
+  CATMUN = await buscarTudo('v_municipio_potencial',
+    'cod_ibge,nome,uf,area_ha,potencial_insumos', 'nome');
+  for (const m of CATMUN) MUNPOT[m.cod_ibge] = m;
+}
+
+function munsDoCliente(id){
+  return MUNS.filter(m => String(m.cliente_id) === String(id));
+}
+
+function abreModalMunicipio(cliId){
+  modalMunClienteId = cliId;
+  const cli = TODOS_CLIENTES.find(c => String(c.id) === String(cliId)) || {};
+  document.getElementById('modalMunCliente').textContent = cli.nome || '';
+  document.getElementById('modalMunBusca').value = '';
+  document.getElementById('modalMun').hidden = false;
+  renderMun('');
+  carregaMunCat().then(()=> renderMun(''));
+  document.getElementById('modalMunBusca').focus();
+}
+
+const semAcento = (s) => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+function renderMun(termo){
+  const ja = new Set(munsDoCliente(modalMunClienteId).map(m => m.cod_ibge));
+  const t = semAcento(termo).trim();
+  let lista = CATMUN.filter(x => !ja.has(x.cod_ibge));
+  if (t) lista = lista.filter(x => semAcento(x.nome+' '+x.uf).includes(t));
+  // nome repetido entre UFs: o de maior area primeiro (e a UF sempre visivel)
+  lista = lista.sort((a,b)=> Number(b.area_ha||0) - Number(a.area_ha||0));
+  lista = lista.slice(0, 60);
+  document.getElementById('modalMunLista').innerHTML = CATMUN.length
+    ? (lista.length ? lista.map(x => `
+      <div class="item" data-m="${x.cod_ibge}">
+        <div><div class="nm">${x.nome} <span style="color:var(--faint);font-size:11px">${x.uf}</span></div>
+          <div class="meta">${num(x.area_ha||0)} ha nas 5 culturas</div></div>
+        <div class="dir">${x.potencial_insumos > 0 ? brl(x.potencial_insumos) : '—'}</div>
+      </div>`).join('')
+      : '<div class="carregando">Nenhum município encontrado</div>')
+    : '<div class="carregando">Carregando municípios do IBGE…</div>';
+  document.querySelectorAll('#modalMunLista .item').forEach(el => {
+    el.onclick = () => incluirMunicipio(Number(el.dataset.m));
+  });
+}
+
+async function incluirMunicipio(cod){
+  const { data, error } = await sb.from('cliente_municipio')
+    .insert({ cliente_id: modalMunClienteId, cod_ibge: cod })
+    .select('id,cliente_id,cod_ibge').single();
+  if (error){
+    if (error.code === '23505'){ /* ja existe */ }
+    else { alert('Não foi possível incluir: ' + error.message); return; }
+  } else MUNS.push(data);
+  document.getElementById('modalMun').hidden = true;
+  desenhaArea();
+}
+
+async function removerMunicipio(id){
+  const { error } = await sb.from('cliente_municipio').delete().eq('id', id);
+  if (error){ alert('Não foi possível remover: ' + error.message); return; }
+  MUNS = MUNS.filter(m => Number(m.id) !== Number(id));
+  desenhaArea();
+}
+
+
+/* celula de municipio do cliente: lista os que ele tem + botao + */
+function munsCell(cliId, edit){
+  const ms = munsDoCliente(cliId);
+  if (!ms.length){
+    return edit
+      ? `<button class="b sm" data-addmun="${cliId}" title="incluir município">+ município</button>`
+      : '<span style="color:var(--faint)">—</span>';
+  }
+  const chips = ms.map(m=>{
+    const mp = MUNPOT[m.cod_ibge];
+    const nome = mp ? mp.nome : m.cod_ibge;
+    return `<span class="pill neu" style="margin-right:4px;white-space:nowrap">${nome}
+      ${edit?`<button class="x" data-delmun="${m.id}" style="font-size:11px;padding:0 2px"
+        title="remover">×</button>`:''}</span>`;
+  }).join('');
+  return chips + (edit ? ` <button class="b sm" data-addmun="${cliId}">+</button>` : '');
+}
+
 function desenhaArea(){
   const tb = document.getElementById('tbArea');
   const edit = podeEditar();
@@ -1386,6 +1495,7 @@ function desenhaArea(){
       <td><span class="seta ${ab?'ab':''}">▶</span>
         <b style="font-weight:600">${c.nome}</b>
         <span style="color:var(--faint);font-size:10.5px;margin-left:5px">${c.codigo}</span></td>
+      <td>${munsCell(c.id, edit)}</td>
       <td class="n">${ar ? num(ar)+' ha' : '<span style="color:var(--faint)">—</span>'}</td>
       <td class="n"><b>${po ? brl(po) : '—'}</b></td>
       <td class="n" style="color:var(--faint)">${fat ? brl(fat) : '—'}</td>
@@ -1397,7 +1507,7 @@ function desenhaArea(){
     </tr>`;
     if (ab){
       if (!as.length){
-        html += `<tr class="sub"><td colspan="7" style="color:var(--faint)">
+        html += `<tr class="sub"><td colspan="8" style="color:var(--faint)">
           Nenhuma cultura cadastrada — use + para incluir.</td></tr>`;
       }
       for (const a of as){
@@ -1408,6 +1518,7 @@ function desenhaArea(){
             <div style="font-size:10.5px;color:${ref?'var(--faint)':'var(--danger)'}">
               ${ref ? 'R$ '+num(ref)+'/ha de insumo'
                     : 'sem referência de R$/ha — o potencial fica zero'}</div></td>
+          <td></td>
           <td class="n">${edit
             ? `<input class="num" data-area="${a.id}" value="${Number(a.area_ha||0).toFixed(0)}">`
             : num(a.area_ha)}</td>
@@ -1422,11 +1533,13 @@ function desenhaArea(){
 
   const penTot = tPot > 0 ? tFat/tPot : null;
   tb.innerHTML = `<thead><tr><th>Cliente / cultura</th>
+    <th>Município</th>
     <th class="n">Área</th><th class="n">Potencial 2027</th>
     <th class="n">Faturado 2026</th><th class="n">Penetração</th>
     <th class="n">Gap</th><th class="n" style="width:34px"></th></tr></thead>
     <tbody>${html}</tbody>
     <tfoot><tr><td>Total · ${nPreench} de ${CLIENTES.length} com área</td>
+      <td></td>
       <td class="n">${num(tArea)} ha</td><td class="n">${brl(tPot)}</td>
       <td class="n">${brl(tFat)}</td><td class="n">${pillPen(penTot)}</td>
       <td class="n">${brl(Math.max(tPot-tFat,0))}</td><td></td></tr></tfoot>`;
@@ -1453,6 +1566,12 @@ function desenhaArea(){
       await recarregaPotencial();
       desenhaArea();
     };
+  });
+  tb.querySelectorAll('[data-addmun]').forEach(b=>{
+    b.onclick = e=>{ e.stopPropagation(); abreModalMunicipio(Number(b.dataset.addmun)); };
+  });
+  tb.querySelectorAll('[data-delmun]').forEach(b=>{
+    b.onclick = e=>{ e.stopPropagation(); removerMunicipio(Number(b.dataset.delmun)); };
   });
   tb.querySelectorAll('[data-addc]').forEach(b=>{
     b.onclick = e=>{
@@ -1528,6 +1647,13 @@ document.querySelectorAll('#tabs button').forEach(b=>{
 document.getElementById('modalCultFechar').onclick = ()=>{
   document.getElementById('modalCult').hidden = true;
 };
+document.getElementById('modalMunFechar').onclick = ()=>{
+  document.getElementById('modalMun').hidden = true;
+};
+document.getElementById('modalMun').onclick = e=>{
+  if (e.target.id === 'modalMun') e.currentTarget.hidden = true;
+};
+document.getElementById('modalMunBusca').oninput = e=> renderMun(e.target.value);
 document.getElementById('modalCult').onclick = e=>{
   if (e.target.id === 'modalCult') e.currentTarget.hidden = true;
 };
