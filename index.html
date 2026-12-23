@@ -615,7 +615,7 @@ async function carregar(){
     buscarTudo('v_meta', '*', 'meta_2027'),
     buscarTudo('cliente_cultura', 'id,cliente_id,cultura,area_ha', 'cliente_id'),
     buscarTudo('v_potencial_cliente', '*', 'cliente_id'),
-    buscarTudo('v_cliente_municipio', 'id,cliente_id,cod_ibge,peso,municipio,uf,area_ha,potencial_insumos,fat_2026', 'cliente_id'),
+    buscarTudo('v_cliente_municipio', 'id,cliente_id,cod_ibge,peso,municipio,uf,area_ha,potencial_insumos,fat_2026,no_mercado', 'cliente_id'),
   ]);
   if (rStatus.data) PLANO = rStatus.data;
   TODOS_CLIENTES = cli;
@@ -1496,7 +1496,7 @@ async function incluirMunicipio(cod){
   }
   // rele da view: traz nome, area, potencial e faturamento do par
   const linhas = await buscarTudo('v_cliente_municipio',
-    'id,cliente_id,cod_ibge,peso,municipio,uf,area_ha,potencial_insumos,fat_2026', 'cliente_id');
+    'id,cliente_id,cod_ibge,peso,municipio,uf,area_ha,potencial_insumos,fat_2026,no_mercado', 'cliente_id');
   MUNS = linhas;
   document.getElementById('modalMun').hidden = true;
   desenhaArea();
@@ -1522,8 +1522,9 @@ function munsCell(cliId, edit){
     const mp = MUNPOT[m.cod_ibge];
     const nome = m.municipio || (mp ? mp.nome : m.cod_ibge);
     const pctFat = m.peso != null ? num(m.peso)+'%' : '';
-    return `<span class="pill neu" style="margin-right:4px;white-space:nowrap"
-        title="${m.fat_2026 ? brl(Number(m.fat_2026))+' faturados em 2026 aqui' : 'sem faturamento em 2026'}">${nome}${pctFat?' · '+pctFat:''}
+    const foraPot = m.no_mercado === false ? ' (fora do potencial)' : '';
+    return `<span class="pill neu" style="margin-right:4px;white-space:nowrap${m.no_mercado===false?';opacity:.6':''}"
+        title="${m.fat_2026 ? brl(Number(m.fat_2026))+' faturados em 2026 aqui' : 'sem faturamento em 2026'}${foraPot}">${nome}${pctFat?' · '+pctFat:''}
       ${edit?`<button class="x" data-delmun="${m.id}" style="font-size:11px;padding:0 2px"
         title="remover">×</button>`:''}</span>`;
   }).join('');
@@ -1617,13 +1618,19 @@ function desenhaMerc(){
     const k = m.cod_ibge;
     if (!porMun[k]) porMun[k] = {
       nome: m.municipio, uf: m.uf, area: Number(m.area_ha||0),
-      pot: Number(m.potencial_insumos||0), fat: 0, clientes: new Set()
+      pot: Number(m.potencial_insumos||0), fat: 0, clientes: new Set(),
+      mercado: m.no_mercado !== false
     };
+    // o faturamento soma SEMPRE; o potencial de municipio fora do mercado e 0
     porMun[k].fat += Number(m.fat_2026||0);
     porMun[k].clientes.add(m.cliente_id);
   }
-  const linhas = Object.values(porMun).sort((a,b)=> b.pot - a.pot);
-  if (!linhas.length){
+  const todos = Object.values(porMun).sort((a,b)=> b.pot - a.pot || b.fat - a.fat);
+  // o que manda e a marcacao do banco (municipio_fora_potencial), nao o valor:
+  // ha municipio de mercado com potencial 0 por falta de dado agricola no IBGE.
+  const linhas = todos.filter(m => m.mercado);
+  const fora   = todos.filter(m => !m.mercado);
+  if (!todos.length){
     tb.innerHTML = '<tbody><tr><td class="carregando">Nenhum cliente com município ainda.</td></tr></tbody>';
     return;
   }
@@ -1635,7 +1642,7 @@ function desenhaMerc(){
       <td><b style="font-weight:600">${m.nome}</b>
         <span style="color:var(--faint);font-size:10.5px;margin-left:4px">${m.uf}</span></td>
       <td class="n">${m.area ? num(m.area)+' ha' : '—'}</td>
-      <td class="n">${m.pot ? brl(m.pot) : '—'}</td>
+      <td class="n">${m.pot ? brl(m.pot) : '<span style="color:var(--faint)" title="o IBGE nao tem area agricola deste municipio">sem dado</span>'}</td>
       <td class="n">${m.fat ? brl(m.fat) : '—'}</td>
       <td class="n">${part == null ? '—' : pillPen(part)}</td>
       <td class="n">${m.clientes.size}</td>
@@ -1643,17 +1650,39 @@ function desenhaMerc(){
     </tr>`;
   }
   const partT = tPot > 0 ? tFat/tPot : null;
+  const fatFora = fora.reduce((s,m)=>s+m.fat,0);
+  const htmlFora = fora.length ? `
+    <tr class="sub"><td colspan="7" style="padding-top:12px">
+      <b>Fora do potencial — venda pontual (1 cliente e faturamento baixo)</b>
+      <span style="color:var(--faint);font-size:11px"> · o faturamento continua contando</span>
+    </td></tr>
+    ${fora.sort((a,b)=>b.fat-a.fat).map(m=>`<tr class="sub">
+      <td style="padding-left:26px;color:var(--mid)">${m.nome}
+        <span style="color:var(--faint);font-size:10.5px">${m.uf}</span></td>
+      <td class="n" style="color:var(--faint)">—</td>
+      <td class="n" style="color:var(--faint)">fora</td>
+      <td class="n" style="color:var(--faint)">${m.fat ? brl(m.fat) : '—'}</td>
+      <td class="n">—</td>
+      <td class="n">${m.clientes.size}</td>
+      <td class="n" style="color:var(--faint)">—</td></tr>`).join('')}` : '';
+
   tb.innerHTML = `<thead><tr><th>Município</th><th class="n">Área (IBGE)</th>
     <th class="n">Potencial</th><th class="n">Faturado 2026</th>
     <th class="n">Participação</th><th class="n">Clientes</th>
     <th class="n">Gap</th></tr></thead>
-    <tbody>${html}</tbody>
-    <tfoot><tr><td>Total · ${linhas.length} municípios</td>
+    <tbody>${html}${htmlFora}</tbody>
+    <tfoot><tr><td>Mercado · ${linhas.length} municípios${fora.length?` (+${fora.length} fora do potencial)`:''}</td>
       <td class="n">${num(linhas.reduce((s,m)=>s+m.area,0))} ha</td>
-      <td class="n">${brl(tPot)}</td><td class="n">${brl(tFat)}</td>
+      <td class="n">${brl(tPot)}</td>
+      <td class="n">${brl(tFat)}</td>
       <td class="n">${pillPen(partT)}</td>
       <td class="n">${new Set(munsDoEscopo().map(m=>m.cliente_id)).size}</td>
-      <td class="n">${brl(Math.max(tPot-tFat,0))}</td></tr></tfoot>`;
+      <td class="n">${brl(Math.max(tPot-tFat,0))}</td></tr>
+      ${fora.length?`<tr><td style="font-size:11px;color:var(--faint)">Venda pontual (fora do potencial)</td>
+        <td></td><td class="n" style="color:var(--faint)">—</td>
+        <td class="n" style="color:var(--faint)">${brl(fatFora)}</td>
+        <td colspan="3"></td></tr>`:''}
+    </tfoot>`;
 }
 
 /* municipios dos clientes no recorte atual (respeita filtro de consultor) */
