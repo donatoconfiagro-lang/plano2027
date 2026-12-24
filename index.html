@@ -279,28 +279,6 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     </div>
   </section>
 
-  <section id="t-resumo" hidden>
-    <div class="card"><div class="hd"><h3>Por consultor</h3>
-      <div class="lg">consolidado · o que cada carteira está planejando</div></div>
-      <div style="overflow-x:auto"><table class="tb" id="tbCons"></table></div></div>
-    <div class="card"><div class="hd"><h3>Mix por categoria</h3>
-      <div class="lg">o plano contra a orientação da empresa ·
-        <b>45% adubo · 25% semente · 20% nutricional · 5% biológico · 5% defensivo</b></div></div>
-      <div id="resumoMix" style="font-size:12.2px;color:var(--dim);
-        line-height:1.6;padding:0 2px 12px"></div>
-      <div style="position:relative;height:290px;width:100%;padding:4px 8px 6px">
-        <canvas id="gMix"></canvas></div></div>
-
-    <div class="card"><div class="hd"><h3>Por classe de produto</h3>
-      <div class="lg" id="lgClasse">volume e valor planejados</div></div>
-      <div style="overflow-x:auto"><table class="tb" id="tbClasse"></table></div></div>
-    <div class="card" id="cardAprovar" style="padding:18px 20px">
-      <h3 style="font-size:14px;margin-bottom:8px">Fechamento do plano</h3>
-      <div id="statusTexto" style="font-size:12.8px;color:var(--dim);margin-bottom:12px"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap" id="acoesStatus"></div>
-    </div>
-  </section>
-
   <section id="t-area" hidden>
     <div class="aviso"><b>Área plantada por cultura.</b> Preencha os hectares de cada
       cultura do cliente. É o que permite calcular o <b>valor potencial</b> — quanto ele
@@ -330,6 +308,7 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
 
   <!-- ================= GESTAO (so lideranca) ================= -->
   <section id="t-desempenho" hidden>
+    <div class="aviso inf" id="rotuloEscopoDesempenho"></div>
     <div class="card"><div class="hd"><h3>Por consultor</h3>
       <div class="lg">plano 2027 lido ao vivo de plano_itens · faturado 2026 do cubo</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbGestCons"></table></div></div>
@@ -406,14 +385,6 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
       <div style="overflow-x:auto"><table class="tb" id="tbAcomp"></table></div></div>
   </section>
 
-  <section id="t-historico" hidden>
-    <div class="aviso inf"><b>Quem mudou o quê.</b> Cada alteração de volume é gravada
-      pelo banco, com autor e horário. A liderança vê todas; o consultor vê a própria carteira.</div>
-    <div class="card"><div class="hd"><h3>Últimas alterações</h3>
-      <div class="lg">auditoria do banco</div></div>
-      <div style="overflow-x:auto"><table class="tb" id="tbHist"></table></div></div>
-  </section>
-
   <footer>
     Cultiva + · Planejamento 2027 por volume. Os dados ficam no banco da empresa;
     cada consultor acessa somente a própria carteira.
@@ -483,7 +454,6 @@ let FCONS = '';         // consultor escolhido na barra ('' = todos); so lideran
 const Abertos = new Set();
 const Alterados = new Set();
 let gS = null;          // grafico de safra (declarado antes do uso)
-let gMix = null;        // grafico do mix por categoria
 
 /* Orientação de mix da empresa (Donato, 21/12/2026). O plano NAO e refeito para
    bater isto — a meta segue como esta. O grafico serve para mostrar onde cada
@@ -738,7 +708,18 @@ function podeEditar(){ return !travado(); }
 /* ---------------- tela ---------------- */
 function desenhaTudo(){
   desenhaStatus(); desenhaKpis(); desenhaCarteira();
-  if (LIDER){ desenhaCons(); desenhaClasse(); desenhaMix(); carregaHistorico(); }
+  desenhaSafra();
+  // redesenha a aba de gestao que estiver aberta: o filtro de consultor
+  // precisa alcancar o que esta na tela, nao so os KPIs.
+  const aberta = document.querySelector('#tabs button.on');
+  const t = aberta ? aberta.dataset.t : '';
+  if (LIDER){
+    if (t === 'desempenho') desenhaGestao();
+    if (t === 'mercado') desenhaMercado();
+    if (t === 'plano') desenhaPlano();
+    if (t === 'referencias') desenhaReferencias();
+    if (t === 'acompanhamento') desenhaAcompanhamento();
+  }
   desenhaSafra();
   carregaRef().then(()=>{ if (!document.getElementById('t-area').hidden) desenhaArea(); });
 }
@@ -747,7 +728,7 @@ function desenhaStatus(){
   const f = document.getElementById('faixaStatus');
   if (travado()){
     f.innerHTML = `<div class="aviso lock"><b>Plano ${PLANO.status === 'travado' ? 'travado' : 'aprovado'}.</b>
-      ${LIDER ? 'Para liberar edição, use “Reabrir” na aba Resumo.'
+      ${LIDER ? 'Para liberar edição, use “Reabrir” na aba Plano.'
               : 'Sua carteira está em somente leitura. Fale com a liderança se precisar corrigir algo.'}</div>`;
   } else if (PLANO.status === 'em_revisao'){
     f.innerHTML = `<div class="aviso"><b>Em revisão.</b> A liderança está avaliando o plano;
@@ -964,7 +945,7 @@ async function salvarItem(inp){
   const it = ITENS.find(i => i.id === id);
   if (it){ it.volume = v; it.valor = +(v * Number(it.preco_unit||0)).toFixed(2); }
   desenhaKpis(); desenhaCarteira();
-  if (LIDER){ desenhaCons(); desenhaClasse(); desenhaMix(); pintaBarraCons(); }
+  if (LIDER){ pintaBarraCons(); }
 }
 
 /* ---------------- incluir produto ---------------- */
@@ -1097,195 +1078,13 @@ async function recarregarItens(){
 }
 
 /* ---------------- consolidado (lideranca) ---------------- */
-function desenhaCons(){
-  const porCons = {};
-  for (const i of ITENS){
-    const k = i.consultor_id;
-    porCons[k] = porCons[k] || {nome:i.consultor_nome, v:0, q:0, f:0, cli:new Set()};
-    porCons[k].v += Number(i.valor||0);
-    porCons[k].q += Number(i.volume||0);
-    porCons[k].f += Number(i.val_2026||0);
-    porCons[k].cli.add(i.cliente_id);
-  }
-  const tot = Object.values(porCons).reduce((s,x)=>s+x.v,0) || 1;
-  const rows = Object.entries(porCons).sort((a,b)=>b[1].v-a[1].v);
-  let html = '';
-  for (const [k,x] of rows){
-    const d = x.f ? (x.v/x.f-1)*100 : null;
-    html += `<tr><td>${curto(x.nome)}</td><td class="n">${x.cli.size}</td>
-      <td class="n">${num(x.q)}</td><td class="n" style="color:var(--faint)">${brl(x.f)}</td>
-      <td class="n"><b>${brl(x.v)}</b></td>
-      <td class="n"><span class="delta ${d==null?'z':(d>=0?'p':'n')}">
-        ${d==null?'—':(d>=0?'+':'')+pct(d)}</span></td>
-      <td class="n" style="color:var(--faint)">${pct(x.v/tot*100)}</td></tr>`;
-  }
-  const tV = Object.values(porCons).reduce((s,x)=>s+x.v,0);
-  const tQ = Object.values(porCons).reduce((s,x)=>s+x.q,0);
-  const tF = Object.values(porCons).reduce((s,x)=>s+x.f,0);
-  const dt = tF ? (tV/tF-1)*100 : 0;
-  document.getElementById('tbCons').innerHTML = `<thead><tr><th>Consultor</th>
-    <th class="n">Clientes</th><th class="n">Qtd 2027</th><th class="n">Fat 2026</th>
-    <th class="n">Valor 2027</th><th class="n">Δ</th><th class="n">% do total</th></tr></thead>
-    <tbody>${html}</tbody>
-    <tfoot><tr><td>Total</td><td class="n">${CLIENTES.length}</td><td class="n">${num(tQ)}</td>
-      <td class="n">${brl(tF)}</td><td class="n">${brl(tV)}</td>
-      <td class="n"><span class="delta ${dt>=0?'p':'n'}">${dt>=0?'+':''}${pct(dt)}</span></td>
-      <td class="n">100%</td></tr></tfoot>`;
-  desenhaAprovar(tV);
-}
 
-function desenhaAprovar(tV){
-  const st = PLANO.status;
-  const rot = {aberto:'Aberto para edição', em_revisao:'Em revisão',
-               aprovado:'Aprovado (travado)', travado:'Travado'};
-  document.getElementById('statusTexto').innerHTML =
-    `Status atual: <b style="color:var(--gold)">${rot[st]||st}</b> ·
-     plano consolidado: <b>${brl(tV)}</b> de R$ 43.000.000
-     (${pct(tV/43000000*100-100)}).`;
-  const acoes = [];
-  if (st === 'aberto')
-    acoes.push(['Marcar em revisão','em_revisao','']);
-  if (st === 'aberto' || st === 'em_revisao')
-    acoes.push(['Aprovar e travar','aprovado','gold']);
-  if (st !== 'aberto')
-    acoes.push(['Reabrir para edição','aberto','']);
-  document.getElementById('acoesStatus').innerHTML = acoes
-    .map(([t,v,c])=>`<button class="b ${c}" data-st="${v}">${t}</button>`).join('');
-  document.querySelectorAll('[data-st]').forEach(b=>{
-    b.onclick = async ()=>{
-      const novo = b.dataset.st;
-      if (!confirm(`Mudar o status do plano para "${rot[novo]}"?`)) return;
-      const { error } = await sb.from('plano_status')
-        .update({ status: novo, aprovado_em: novo === 'aprovado' ? new Date().toISOString() : null })
-        .eq('id', 1);
-      if (error){ alert('Não foi possível mudar: ' + error.message); return; }
-      PLANO.status = novo;
-      desenhaTudo();
-    };
-  });
-}
 
 /* ---------- grafico do mix por categoria ----------
    Duas barras por categoria: o plano de 2027 e a orientação da empresa. A
    diferença em pontos percentuais fica na legenda. Reage ao filtro de consultor
    porque usa CLIENTES (o recorte), não ITENS (o todo). */
-function desenhaMix(){
-  const ids = new Set(CLIENTES.map(c=>c.id));
-  const porCat = {};
-  for (const i of ITENS){
-    if (!ids.has(i.cliente_id)) continue;
-    const k = i.classe || 'Outros';
-    porCat[k] = (porCat[k] || 0) + Number(i.valor||0);
-  }
-  const total = Object.values(porCat).reduce((s,v)=>s+v,0) || 1;
-  const cats = Object.keys(ORIENTACAO);
 
-  const plano = cats.map(c => (porCat[c]||0) / total * 100);
-  const alvo  = cats.map(c => ORIENTACAO[c]);
-  const difs  = cats.map((c,i) => plano[i] - alvo[i]);
-  const nome  = cats.map(c => NOME_CAT[c] || c);
-
-  // legenda em texto: quem esta fora e por quantos pontos, para ler sem hover
-  const fora = cats.map((c,i)=>({c, d:difs[i], p:plano[i], a:alvo[i]}))
-    .filter(x=>Math.abs(x.d) >= 1)
-    .sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
-  const caixa = document.getElementById('resumoMix');
-  if (caixa){
-    if (!fora.length){
-      caixa.innerHTML = 'O mix está <b>dentro da orientação</b> em todas as categorias.';
-    } else {
-      caixa.innerHTML = 'Fora da orientação: ' + fora.map(x=>{
-        const cor = x.d > 0 ? 'var(--danger)' : 'var(--gold)';
-        const seta = x.d > 0 ? 'acima' : 'abaixo';
-        return `<b>${NOME_CAT[x.c]||x.c}</b> ${Math.abs(x.d).toFixed(1).replace('.',',')} p.p. ${seta}` +
-               ` <span style="color:${cor}">(${x.p.toFixed(1).replace('.',',')}% contra ${x.a}%)</span>`;
-      }).join(' · ');
-    }
-  }
-
-  const el = document.getElementById('gMix');
-  if (!el) return;
-  // se a aba Resumo estiver fechada, nao cria grafico de 5px: ele e refeito
-  // quando a aba abrir (ver o handler das abas)
-  const aba = document.getElementById('t-resumo');
-  if (aba && aba.hidden) return;
-  if (gMix) { gMix.destroy(); gMix = null; }
-  const semFiltro = !LIDER || FCONS === '';
-  gMix = new Chart(el, {
-    type: 'bar',
-    data: {
-      labels: nome,
-      datasets: [
-        {label: 'Plano 2027', data: plano,
-         backgroundColor: cats.map((c,i)=> Math.abs(difs[i]) < 1 ? '#46A46B' : '#E3B23C'),
-         borderRadius: 4, barPercentage: .72},
-        {label: 'Orientação', data: alvo,
-         backgroundColor: 'rgba(167,176,164,.30)', borderRadius: 4, barPercentage: .72},
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: {labels:{color:'#A9B2A9', font:{size:11}, boxWidth:9, boxHeight:9,
-                  usePointStyle:true, pointStyle:'circle'}},
-        tooltip: {
-          callbacks: {
-            label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1).replace('.',',')}%`,
-            afterBody: items => {
-              const i = items[0].dataIndex;
-              const d = difs[i];
-              if (Math.abs(d) < 0.05) return 'na orientação';
-              return (d>0?'+':'') + d.toFixed(1).replace('.',',') + ' p.p. ' +
-                     (d>0?'acima':'abaixo') + ' da orientação';
-            }
-          }
-        }
-      },
-      scales: {
-        x: {grid:{display:false}, border:{display:false},
-            ticks:{color:'#D9D5C8', font:{size:11}}},
-        y: {beginAtZero: true, border:{display:false},
-            grid:{color:'rgba(255,255,255,.06)'},
-            ticks:{color:'#8A938B', font:{size:10.5},
-                   callback: v => v + '%'}}
-      }
-    }
-  });
-}
-
-function desenhaClasse(){
-  const m = {};
-  // respeita o filtro de consultor: o grafico do mix acima mostra uma carteira
-  // e esta tabela mostrava a empresa, o que parecia erro de leitura
-  const ids = new Set(CLIENTES.map(c=>c.id));
-  for (const i of ITENS){
-    if (!ids.has(i.cliente_id)) continue;
-    const k = i.classe || 'Outros';
-    m[k] = m[k] || {q:0, v:0};
-    m[k].q += Number(i.volume||0);
-    m[k].v += Number(i.valor||0);
-  }
-  const lg = document.getElementById('lgClasse');
-  if (lg){
-    lg.textContent = (LIDER && FCONS === '')
-      ? 'volume e valor planejados · empresa inteira'
-      : 'volume e valor planejados · ' +
-        (LIDER ? curto((METAS.find(m=>String(m.consultor_id)===String(FCONS))||{}).nome || '') : 'sua carteira');
-  }
-  const ord = Object.entries(m).sort((a,b)=>b[1].v-a[1].v);
-  const tq = ord.reduce((s,x)=>s+x[1].q,0) || 1;
-  const tv = ord.reduce((s,x)=>s+x[1].v,0) || 1;
-  document.getElementById('tbClasse').innerHTML = `<thead><tr><th>Classe</th>
-    <th class="n">Qtd 2027</th><th class="n">% volume</th>
-    <th class="n">Valor 2027</th><th class="n">% valor</th><th class="n">Preço médio</th>
-    </tr></thead><tbody>${ord.map(([k,x])=>`<tr><td>${k}</td>
-      <td class="n">${num(x.q)}</td><td class="n">${pct(x.q/tq*100)}</td>
-      <td class="n">${brl(x.v)}</td><td class="n">${pct(x.v/tv*100)}</td>
-      <td class="n">${brl(x.q?x.v/x.q:0)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>Total</td><td class="n">${num(tq)}</td><td class="n">100%</td>
-      <td class="n">${brl(tv)}</td><td class="n">100%</td><td class="n">${brl(tq?tv/tq:0)}</td>
-    </tr></tfoot>`;
-}
 
 async function carregaHistorico(){
   // só ação de gente: a recarga do sistema entra com origem='carga'
@@ -1294,7 +1093,7 @@ async function carregaHistorico(){
     .eq('origem','app')
     .order('quando',{ascending:false}).limit(100);
   const rows = data || [];
-  const alvo = document.getElementById('tbGestHist') || document.getElementById('tbHist');
+  const alvo = document.getElementById('tbGestHist');
   if (!alvo) return;
   if (!rows.length){
     alvo.innerHTML =
@@ -1957,6 +1756,17 @@ let GEST = { cons:null, classe:null, safra:null, mercado:null, cat:null,
 let gGestMix = null;
 
 function desenhaGestao(){
+  // rotulo de escopo: o mesmo quadro existe na tela do consultor com outro
+  // recorte. Sem dizer de quem e o numero, os dois acham que veem o mesmo.
+  const rot = document.getElementById('rotuloEscopoDesempenho');
+  if (rot){
+    const achado = consultoresDaBarra().find(x => String(x.id) === String(FCONS));
+    const n = CLIENTES.length;
+    const quem = FCONS === '' ? 'todos os consultores'
+                              : curto((achado && achado.nome) || 'consultor');
+    rot.innerHTML = `<b>Escopo: ${quem}</b> — ${n} cliente(s) ativo(s). ` +
+      `O consultor vê este mesmo quadro restrito à carteira dele.`;
+  }
   desenhaGestCons();
   desenhaGestClasse();
   desenhaGestSafra();
@@ -1967,8 +1777,12 @@ function desenhaGestao(){
 
 function desenhaGestCons(){
   const tb = document.getElementById('tbGestCons'); if (!tb) return;
+  // respeita o filtro de consultor: sem isso a tabela continua com os 7
+  // enquanto o rotulo diz "Gerson" — dois recortes na mesma tela.
+  const ids = new Set(CLIENTES.map(c => c.id));
   const porCons = {};
   for (const i of ITENS){
+    if (LIDER && ids.size && !ids.has(i.cliente_id)) continue;
     const k = i.consultor_id;
     porCons[k] = porCons[k] || {nome:i.consultor_nome, v:0, q:0, f:0, cli:new Set()};
     porCons[k].v += Number(i.valor||0);
@@ -2077,7 +1891,7 @@ function desenhaGestMix(){
 
 async function desenhaMercado(){
   const tb = document.getElementById('tbGestMerc'); if (!tb) return;
-  if (!tb.innerHTML){
+  {
     tb.innerHTML = '<tbody><tr><td style="color:var(--faint)">carregando…</td></tr></tbody>';
     // uma chamada so: municipios x potencial, no escopo do mercado de atuacao
     const r1 = await sb.rpc('agregar', {p_fato:'mercado', p_dims:['municipio'],
@@ -2105,7 +1919,7 @@ async function desenhaMercado(){
   }
   // categorias
   const tb2 = document.getElementById('tbGestCat');
-  if (tb2 && !tb2.innerHTML){
+  if (tb2){
     const rc = await sb.rpc('agregar', {p_fato:'mercado', p_dims:['categoria'],
       p_medidas:['potencial'], p_filtros:{escopo:'mercado'}});
     const rv = await sb.rpc('agregar', {p_fato:'venda', p_dims:['classe'],
@@ -2126,7 +1940,7 @@ async function desenhaMercado(){
   }
   // potencial por consultor (usa o quadro 3, que e a carteira dele)
   const tb3 = document.getElementById('tbGestPotCons');
-  if (tb3 && !tb3.innerHTML){
+  if (tb3){
     const guarda = CLIENTES; CLIENTES = TODOS_CLIENTES;
     const tmp = document.createElement('table');
     // reaproveita a conta do quadro 3 sem tocar no DOM do consultor
@@ -2177,7 +1991,7 @@ function desenhaPlano(){
     });
   }
   const tb = document.getElementById('tbGestPlano');
-  if (!tb || tb.innerHTML) return;
+  if (!tb) return;
   const porCons = {};
   for (const i of ITENS){
     const k = i.consultor_id;
@@ -2202,7 +2016,7 @@ function desenhaPlano(){
 async function desenhaReferencias(){
   // matriz versionada
   const tb = document.getElementById('tbGestMatriz');
-  if (tb && !tb.innerHTML){
+  if (tb){
     const { data } = await sb.from('cultura_categoria')
       .select('cultura,categoria,valor_ha,confianca,versao_matriz_id');
     const { data: vm } = await sb.from('versao_matriz').select('*').order('id', {ascending:false}).limit(1);
@@ -2226,7 +2040,7 @@ async function desenhaReferencias(){
   }
   // consistencia
   const tb2 = document.getElementById('tbGestConsist');
-  if (tb2 && !tb2.innerHTML){
+  if (tb2){
     const { data } = await sb.from('v_consistencia_diagnostico').select('*');
     tb2.innerHTML = `<thead><tr><th>Medida</th><th class="n">Planilha</th>
       <th class="n">Cubo</th><th class="n">Diferença</th><th>Situação</th></tr></thead>
@@ -2242,7 +2056,7 @@ async function desenhaReferencias(){
 }
 
 async function desenhaAcompanhamento(){
-  const tb = document.getElementById('tbAcomp'); if (!tb || tb.innerHTML) return;
+  const tb = document.getElementById('tbAcomp'); if (!tb) return;
   const { data, error } = await sb.from('v_acompanhamento_plano').select('*');
   if (error){
     tb.innerHTML = `<tbody><tr><td style="color:var(--red)">${error.message}</td></tr></tbody>`;
@@ -2273,7 +2087,7 @@ document.querySelectorAll('#tabs button').forEach(b=>{
   b.onclick = ()=>{
     document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
-    ['carteira','resumo','area','historico','desempenho','mercado',
+    ['carteira','area','desempenho','mercado',
      'plano','referencias','fechamento','acompanhamento'].forEach(t=>{
       const el = document.getElementById('t-'+t);
       if (el) el.hidden = t !== b.dataset.t;
@@ -2290,7 +2104,6 @@ document.querySelectorAll('#tabs button').forEach(b=>{
     // ⚠️ grafico criado com a aba oculta nasce com largura 5px: o Chart.js mede
     // o container no momento da criacao. Por isso o mix e desenhado AQUI, com a
     // aba ja visivel, e nao apenas no desenhaTudo().
-    if (b.dataset.t === 'resumo' && LIDER) desenhaMix();
     if (b.dataset.t === 'historico' && LIDER) carregaHistorico();
     window.scrollTo({top:0, behavior:'smooth'});
   };
@@ -2337,10 +2150,10 @@ document.getElementById('btExport').onclick = ()=>{
 let _tMix = null;
 window.addEventListener('resize', ()=>{
   if (!LIDER) return;
-  const aba = document.getElementById('t-resumo');
+  const aba = document.getElementById('t-desempenho');
   if (aba && !aba.hidden){
     clearTimeout(_tMix);
-    _tMix = setTimeout(desenhaMix, 180);
+    _tMix = setTimeout(()=>{ try { desenhaGestMix(); } catch(e){} }, 180);
   }
 });
 
