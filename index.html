@@ -149,6 +149,11 @@ input.num.salvo{border-color:var(--green)}
   white-space:nowrap;transition:.15s}
 .tabs button:hover{color:var(--dim)}
 .tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
+/* separador de grupo: Consulta x Gestao. So a lideranca ve o segundo bloco. */
+.tabs .grp{display:flex;align-items:center;gap:6px;padding:0 2px}
+.tabs .sepgrp{width:1px;height:20px;background:var(--line);margin:0 8px;flex:0 0 1px}
+.tabs .rotgrp{font-size:10px;font-weight:700;letter-spacing:1.1px;color:var(--faint);
+  text-transform:uppercase;padding:10px 6px 10px 0;white-space:nowrap}
 
 .modal{position:fixed;inset:0;background:rgba(6,10,8,.82);display:flex;align-items:center;
   justify-content:center;z-index:100;padding:20px}
@@ -237,11 +242,22 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
   <div class="ks" id="kpis"></div>
 
   <div class="tabs" id="tabs">
-    <button data-t="carteira" class="on">Carteira</button>
-    <button data-t="resumo" id="tabResumo" hidden>Resumo</button>
-    <button data-t="safra">Calendário de safra</button>
-    <button data-t="area">Área e potencial</button>
-    <button data-t="historico" id="tabHist" hidden>Alterações</button>
+    <div class="grp">
+      <span class="rotgrp">Consulta</span>
+      <button data-t="carteira" class="on">Carteira</button>
+      <button data-t="safra">Calendário de safra</button>
+      <button data-t="area">Área e potencial</button>
+    </div>
+    <div class="grp" id="grpGestao" hidden>
+      <span class="sepgrp"></span>
+      <span class="rotgrp">Gestão</span>
+      <button data-t="desempenho">Desempenho</button>
+      <button data-t="mercado">Mercado</button>
+      <button data-t="plano">Plano</button>
+      <button data-t="referencias">Referências</button>
+      <button data-t="fechamento">Fechamento</button>
+      <button data-t="acompanhamento">Acompanhamento</button>
+    </div>
   </div>
 
   <section id="t-carteira">
@@ -312,6 +328,84 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     <div class="card"><div class="hd"><h3>Mercado onde a carteira está</h3>
       <div class="lg" id="lgMerc">potencial do município (IBGE 2025) x o que faturamos ali</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbMerc"></table></div></div>
+  </section>
+
+  <!-- ================= GESTAO (so lideranca) ================= -->
+  <section id="t-desempenho" hidden>
+    <div class="card"><div class="hd"><h3>Por consultor</h3>
+      <div class="lg">plano 2027 lido ao vivo de plano_itens · faturado 2026 do cubo</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestCons"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Mix por categoria</h3>
+      <div class="lg">plano contra a orientação da empresa ·
+        <b>45% adubo · 25% semente · 20% nutricional · 5% biológico · 5% defensivo</b></div></div>
+      <div id="gestMixTxt" style="font-size:12.2px;color:var(--dim);
+        line-height:1.6;padding:0 2px 12px"></div>
+      <div style="position:relative;height:300px;width:100%;padding:4px 8px 6px">
+        <canvas id="gGestMix"></canvas></div></div>
+
+    <div class="card"><div class="hd"><h3>Por classe de produto</h3>
+      <div class="lg">volume e valor planejados</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestClasse"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Calendário de safra</h3>
+      <div class="lg">volume faturado em 2026 por cultura e mês · quando o produto precisa estar disponível</div></div>
+      <div style="position:relative;height:300px;width:100%;padding:4px 8px 6px">
+        <canvas id="gGestSafra"></canvas></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestSafra"></table></div></div>
+  </section>
+
+  <section id="t-mercado" hidden>
+    <div class="card"><div class="hd"><h3>Mercado onde a carteira está</h3>
+      <div class="lg" id="lgGestMerc">potencial do município (IBGE 2025) contra o que faturamos ali</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestMerc"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Potencial por categoria</h3>
+      <div class="lg" id="lgGestCat">área do IBGE multiplicada pelo R$/ha da matriz em vigor</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestCat"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Potencial por consultor</h3>
+      <div class="lg">qual consultor tem mais mercado sem explorar na própria carteira</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestPotCons"></table></div></div>
+  </section>
+
+  <section id="t-plano" hidden>
+    <div class="card" style="padding:18px 20px">
+      <h3 style="font-size:14px;margin-bottom:8px">Fechamento do plano</h3>
+      <div id="gestStatusTexto" style="font-size:12.8px;color:var(--dim);margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="gestAcoes"></div>
+    </div>
+    <div class="card"><div class="hd"><h3>Carteira declarada</h3>
+      <div class="lg">o que cada consultor prometeu para 2027, contra a meta dele</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestPlano"></table></div></div>
+  </section>
+
+  <section id="t-referencias" hidden>
+    <div class="card"><div class="hd"><h3>Matriz de R$/ha por cultura e categoria</h3>
+      <div class="lg">é esta matriz que gera o potencial · cada versão fica registrada com data</div></div>
+      <div id="lgVersaoMatriz" style="font-size:12px;color:var(--dim);padding:0 2px 10px"></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestMatriz"></table></div></div>
+
+    <div class="card"><div class="hd"><h3>Consistência da carga</h3>
+      <div class="lg">o cubo contra a planilha de origem · quanto mais perto de zero, melhor</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestConsist"></table></div></div>
+  </section>
+
+  <section id="t-fechamento" hidden>
+    <div class="aviso inf"><b>Quem mudou o quê.</b> Cada alteração é gravada pelo banco
+      com autor e horário. Recarga do sistema entra marcada como <b>carga</b> e não
+      conta como trabalho de consultor.</div>
+    <div class="card"><div class="hd"><h3>Últimas alterações</h3>
+      <div class="lg">só ação de gente · a carga da planilha fica de fora</div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbGestHist"></table></div></div>
+  </section>
+
+  <section id="t-acompanhamento" hidden>
+    <div class="aviso"><b>Quem já revisou o plano.</b> Clientes tocados, alterações e
+      último acesso. Recarga do sistema não entra nesta conta.</div>
+    <div class="card"><div class="hd"><h3>Acompanhamento por consultor</h3>
+      <div class="lg" id="lgAcomp"></div></div>
+      <div style="overflow-x:auto"><table class="tb" id="tbAcomp"></table></div></div>
   </section>
 
   <section id="t-historico" hidden>
@@ -515,8 +609,7 @@ async function iniciar(user){
   document.getElementById('quem').innerHTML = LIDER
     ? `<b>${curto(EU.nome)}</b> · liderança · vê todas as carteiras`
     : `<b>${curto(EU.nome)}</b> · consultor(a)`;
-  document.getElementById('tabResumo').hidden = !LIDER;
-  document.getElementById('tabHist').hidden = !LIDER;
+  document.getElementById('grpGestao').hidden = !LIDER;
   await carregaRef();
   await carregar();
 }
@@ -609,7 +702,7 @@ async function carregar(){
 
   const [rStatus, cli, itens, excl, metas, areas, pot, muns] = await Promise.all([
     sb.from('plano_status').select('status,prazo,observacao').eq('id',1).maybeSingle(),
-    buscarTudo('clientes', 'id,codigo,nome,consultor_id', 'nome'),
+    buscarTudo('v_clientes_ativos', 'id,codigo,nome,consultor_id', 'nome'),
     buscarTudo('v_plano_valor', '*', 'id'),
     buscarTudo('v_plano_excluido', '*', 'atualizado_em'),
     buscarTudo('v_meta', '*', 'meta_2027'),
@@ -1197,16 +1290,20 @@ function desenhaClasse(){
 }
 
 async function carregaHistorico(){
+  // só ação de gente: a recarga do sistema entra com origem='carga'
   const { data } = await sb.from('plano_auditoria')
-    .select('quando,de,para,acao,quem,cliente_id,produto_id')
+    .select('quando,de,para,acao,quem,cliente_id,produto_id,origem')
+    .eq('origem','app')
     .order('quando',{ascending:false}).limit(100);
   const rows = data || [];
+  const alvo = document.getElementById('tbGestHist') || document.getElementById('tbHist');
+  if (!alvo) return;
   if (!rows.length){
-    document.getElementById('tbHist').innerHTML =
+    alvo.innerHTML =
       '<tbody><tr><td class="carregando">Nenhuma alteração registrada ainda.</td></tr></tbody>';
     return;
   }
-  document.getElementById('tbHist').innerHTML = `<thead><tr><th>Quando</th>
+  alvo.innerHTML = `<thead><tr><th>Quando</th>
     <th>Ação</th><th class="n">De</th><th class="n">Para</th><th>Por</th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td style="color:var(--faint);font-size:11.5px">
       ${new Date(r.quando).toLocaleString('pt-BR')}</td>
@@ -1849,17 +1946,344 @@ function desenhaPotCons(){
     : 'preencha a área dos clientes para calcular';
 }
 
+/* ---------------- TELAS DE GESTAO (so lideranca) ----------------
+   Regra que vale para todas: o PLANO 2027 vem de ITENS (plano_itens ao vivo,
+   o que o consultor digitou). Historico e mercado vem do cubo. Nunca inverter:
+   o cubo carrega o previsto do arquivo, que e outra coisa. */
+let GEST = { cons:null, classe:null, safra:null, mercado:null, cat:null,
+             potcons:null, matriz:null, consist:null, plano:null, acomp:null };
+let gGestMix = null;
+
+function desenhaGestao(){
+  desenhaGestCons();
+  desenhaGestClasse();
+  desenhaGestSafra();
+  // o grafico so desenha com a aba visivel (senao nasce com 5px)
+  const sec = document.getElementById('t-desempenho');
+  if (sec && !sec.hidden) desenhaGestMix();
+}
+
+function desenhaGestCons(){
+  const tb = document.getElementById('tbGestCons'); if (!tb) return;
+  const porCons = {};
+  for (const i of ITENS){
+    const k = i.consultor_id;
+    porCons[k] = porCons[k] || {nome:i.consultor_nome, v:0, q:0, f:0, cli:new Set()};
+    porCons[k].v += Number(i.valor||0);
+    porCons[k].q += Number(i.volume||0);
+    porCons[k].f += Number(i.val_2026||0);
+    porCons[k].cli.add(i.cliente_id);
+  }
+  const linhas = Object.entries(porCons).sort((a,b)=>b[1].v-a[1].v);
+  const tV = linhas.reduce((s,[,x])=>s+x.v,0) || 1;
+  tb.innerHTML = `<thead><tr><th>Consultor</th><th class="n">Clientes</th>
+    <th class="n">Qtd 2027</th><th class="n">Fat 2026</th><th class="n">Plano 2027</th>
+    <th class="n">Δ</th><th class="n">% do total</th></tr></thead>
+    <tbody>${linhas.map(([k,x])=>{
+      const d = x.f ? (x.v/x.f-1)*100 : null;
+      return `<tr><td><b style="font-weight:600">${curto(x.nome)}</b></td>
+        <td class="n">${x.cli.size}</td><td class="n">${num(x.q)}</td>
+        <td class="n" style="color:var(--faint)">${brl(x.f)}</td>
+        <td class="n"><b>${brl(x.v)}</b></td>
+        <td class="n"><span class="delta ${d==null?'z':(d>=0?'p':'n')}">${d==null?'—':(d>=0?'+':'')+pct(d)}</span></td>
+        <td class="n" style="color:var(--faint)">${pct(x.v/tV*100)}</td></tr>`;
+    }).join('')}</tbody>`;
+}
+
+function desenhaGestClasse(){
+  const tb = document.getElementById('tbGestClasse'); if (!tb) return;
+  const m = {};
+  for (const i of ITENS){
+    const k = i.classe || 'Outros';
+    m[k] = m[k] || {q:0, v:0};
+    m[k].q += Number(i.volume||0); m[k].v += Number(i.valor||0);
+  }
+  const t = Object.values(m).reduce((s,x)=>({q:s.q+x.q, v:s.v+x.v}), {q:0,v:0});
+  const linhas = Object.entries(m).sort((a,b)=>b[1].v-a[1].v);
+  tb.innerHTML = `<thead><tr><th>Classe</th><th class="n">Volume</th>
+    <th class="n">Valor</th><th class="n">% do valor</th></tr></thead>
+    <tbody>${linhas.map(([k,x])=>`<tr><td>${NOME_CAT[k]||k}</td>
+      <td class="n">${num(x.q)}</td><td class="n"><b>${brl(x.v)}</b></td>
+      <td class="n" style="color:var(--faint)">${pct(x.v/t.v*100)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${num(t.q)}</td>
+      <td class="n"><b>${brl(t.v)}</b></td><td class="n">100%</td></tr></tfoot>`;
+}
+
+function desenhaGestSafra(){
+  const el = document.getElementById('gGestSafra'); if (!el) return;
+  const m = {}, culturaDe = {};
+  // ITENS traz vol_2026 e meses_2026 por item de plano: serve para o calendario
+  for (const i of ITENS){
+    const cv = i.cultura || '(sem cultura)';
+    m[cv] = m[cv] || {};
+    for (const mes of (i.meses_2026 || []))
+      m[cv][mes] = (m[cv][mes] || 0) + Number(i.vol_2026 || 0);
+  }
+  const dados = Object.entries(m).map(([k,v])=>({cultura:k, meses:v,
+      total:Object.values(v).reduce((a,b)=>a+b,0)}))
+    .filter(x=>x.total>0).sort((a,b)=>b.total-a.total).slice(0,8);
+  const cores = {'Soja':'#E0B23A','Milho':'#5AA65C','Milho Safrinha':'#33A093',
+    'Trigo':'#C98A3F','Feijão':'#C1533D','Café':'#8A6BC1','Pastagem':'#6C9BF5'};
+  if (GEST.safra) GEST.safra.destroy();
+  GEST.safra = new Chart(el, {type:'bar',
+    data:{labels:MES3.map(x=>x), datasets:dados.map(s=>({
+      label:s.cultura, backgroundColor:cores[s.cultura]||'#8A8F87', borderRadius:2,
+      data:MES3.map((_,i)=>Math.round(s.meses[i+1]||0))}))},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#B9BDB4', boxWidth:10, font:{size:10}}}},
+      scales:{x:{stacked:true, grid:{display:false}, ticks:{color:'#7C827A'}},
+              y:{stacked:true, grid:{color:'rgba(255,255,255,.05)'}, ticks:{color:'#7C827A'}}}}});
+
+  const tb = document.getElementById('tbGestSafra'); if (!tb) return;
+  tb.innerHTML = `<thead><tr><th>Cultura</th>${MES3.map(m=>`<th class="n">${m}</th>`).join('')}
+    <th class="n">Total</th></tr></thead><tbody>${dados.map(s=>{
+      const tot = Object.values(s.meses).reduce((a,b)=>a+b,0);
+      return `<tr><td>${s.cultura}</td>${MES3.map((_,i)=>{
+        const v = s.meses[i+1]||0, pc = tot ? v/tot*100 : 0;
+        return `<td class="n" style="${pc>=10?'color:var(--gold);font-weight:600':''}">${v?num(v):'—'}</td>`;
+      }).join('')}<td class="n"><b>${num(tot)}</b></td></tr>`;
+    }).join('')}</tbody>`;
+}
+
+function desenhaGestMix(){
+  const el = document.getElementById('gGestMix'); if (!el) return;
+  const porCat = {};
+  for (const i of ITENS){ const k=i.classe||'Outros'; porCat[k]=(porCat[k]||0)+Number(i.valor||0); }
+  const total = Object.values(porCat).reduce((s,v)=>s+v,0) || 1;
+  const cats = Object.keys(ORIENTACAO);
+  const plano = cats.map(c=>(porCat[c]||0)/total*100);
+  const alvo = cats.map(c=>ORIENTACAO[c]);
+  const nome = cats.map(c=>NOME_CAT[c]||c);
+
+  const fora = cats.map((c,i)=>({n:nome[i], d:plano[i]-alvo[i], p:plano[i], a:alvo[i]}))
+    .filter(x=>Math.abs(x.d)>=1).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  document.getElementById('gestMixTxt').innerHTML = fora.length
+    ? fora.map(x=>`<b>${x.n}</b> ${pct(x.p,1)} contra ${x.a}% de orientação
+        (<span class="delta ${x.d>=0?'p':'n'}">${x.d>=0?'+':''}${x.d.toFixed(1)} p.p.</span>)`).join(' · ')
+    : 'o plano está alinhado com a orientação em todas as categorias.';
+
+  if (gGestMix) gGestMix.destroy();
+  gGestMix = new Chart(el, {type:'bar',
+    data:{labels:nome, datasets:[
+      {label:'Plano 2027', data:plano, backgroundColor:'#5AA65C', borderRadius:3},
+      {label:'Orientação', data:alvo, backgroundColor:'rgba(224,178,58,.55)', borderRadius:3}]},
+    options:{responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#B9BDB4', boxWidth:10, font:{size:10}}}},
+      scales:{x:{grid:{display:false}, ticks:{color:'#7C827A'}},
+              y:{grid:{color:'rgba(255,255,255,.05)'}, ticks:{color:'#7C827A',
+                 callback:v=>v+'%'}}}}});
+}
+
+async function desenhaMercado(){
+  const tb = document.getElementById('tbGestMerc'); if (!tb) return;
+  if (!tb.innerHTML){
+    tb.innerHTML = '<tbody><tr><td style="color:var(--faint)">carregando…</td></tr></tbody>';
+    // uma chamada so: municipios x potencial, no escopo do mercado de atuacao
+    const r1 = await sb.rpc('agregar', {p_fato:'mercado', p_dims:['municipio'],
+      p_medidas:['potencial'], p_filtros:{escopo:'mercado'}});
+    const r2 = await sb.rpc('agregar', {p_fato:'venda', p_dims:['municipio'],
+      p_medidas:['valor','clientes'], p_filtros:{ano:2026}});
+    const fat = {};
+    for (const x of (r2.data||[])) fat[x.municipio] = x;
+    const linhas = (r1.data||[]).map(x=>({
+      m:x.municipio, pot:Number(x.potencial||0),
+      fat:Number((fat[x.municipio]||{}).valor||0),
+      cli:Number((fat[x.municipio]||{}).clientes||0)
+    })).sort((a,b)=>b.pot-a.pot);
+    const tP = linhas.reduce((s,x)=>s+x.pot,0), tF = linhas.reduce((s,x)=>s+x.fat,0);
+    document.getElementById('lgGestMerc').innerHTML =
+      `<b>${linhas.length}</b> municípios · potencial <b>${brl(tP)}</b> ·
+       faturado <b>${brl(tF)}</b> · participação <b>${pct(tF/tP*100,1)}</b> ·
+       gap <b style="color:var(--gold)">${brl(tP-tF)}</b>`;
+    tb.innerHTML = `<thead><tr><th>Município</th><th class="n">Clientes</th>
+      <th class="n">Potencial</th><th class="n">Faturado 2026</th>
+      <th class="n">Participação</th></tr></thead>
+      <tbody>${linhas.map(x=>`<tr><td>${x.m}</td><td class="n">${x.cli||'—'}</td>
+        <td class="n">${brl(x.pot)}</td><td class="n">${x.fat?brl(x.fat):'—'}</td>
+        <td class="n"><b>${x.pot?pct(x.fat/x.pot*100,1):'—'}</b></td></tr>`).join('')}</tbody>`;
+  }
+  // categorias
+  const tb2 = document.getElementById('tbGestCat');
+  if (tb2 && !tb2.innerHTML){
+    const rc = await sb.rpc('agregar', {p_fato:'mercado', p_dims:['categoria'],
+      p_medidas:['potencial'], p_filtros:{escopo:'mercado'}});
+    const rv = await sb.rpc('agregar', {p_fato:'venda', p_dims:['classe'],
+      p_medidas:['valor'], p_filtros:{ano:2026}});
+    const fv = {}; for (const x of (rv.data||[])) fv[x.classe] = Number(x.valor||0);
+    const linhas = (rc.data||[]).map(x=>{
+      const nome = NOME_CAT[x.categoria] || x.categoria;
+      return {n:nome, pot:Number(x.potencial||0), fat:fv[nome]||fv[x.categoria]||0};
+    }).sort((a,b)=>b.pot-a.pot);
+    const tP = linhas.reduce((s,x)=>s+x.pot,0)||1;
+    tb2.innerHTML = `<thead><tr><th>Categoria</th><th class="n">Potencial</th>
+      <th class="n">% do mercado</th><th class="n">Faturado 2026</th>
+      <th class="n">Penetração</th><th class="n">Gap</th></tr></thead>
+      <tbody>${linhas.map(x=>`<tr><td><b style="font-weight:600">${x.n}</b></td>
+        <td class="n">${brl(x.pot)}</td><td class="n" style="color:var(--faint)">${pct(x.pot/tP*100,1)}</td>
+        <td class="n">${brl(x.fat)}</td><td class="n"><b>${pct(x.fat/x.pot*100,1)}</b></td>
+        <td class="n" style="color:var(--gold)">${brl(x.pot-x.fat)}</td></tr>`).join('')}</tbody>`;
+  }
+  // potencial por consultor (usa o quadro 3, que e a carteira dele)
+  const tb3 = document.getElementById('tbGestPotCons');
+  if (tb3 && !tb3.innerHTML){
+    const guarda = CLIENTES; CLIENTES = TODOS_CLIENTES;
+    const tmp = document.createElement('table');
+    // reaproveita a conta do quadro 3 sem tocar no DOM do consultor
+    const porCons = {};
+    for (const c of TODOS_CLIENTES){
+      const k = c.consultor_id;
+      const o = porCons[k] = porCons[k] || {area:0,pot:0,fat:0,n:0,preench:0,nome:''};
+      const ar = areaTotalCliente(c.id), po = potencialCliente(c.id), rp = registroPot(c.id);
+      o.area += ar; o.pot += po; o.fat += Number(rp.fat_2026||0);
+      o.n++; if (ar>0) o.preench++;
+      const it = ITENS.find(i=>String(i.consultor_id)===String(k));
+      if (it) o.nome = it.consultor_nome;
+    }
+    CLIENTES = guarda;
+    const linhas = Object.values(porCons).sort((a,b)=>b.pot-a.pot);
+    tb3.innerHTML = `<thead><tr><th>Consultor</th><th class="n">Clientes</th>
+      <th class="n">Área preenchida</th><th class="n">Potencial</th>
+      <th class="n">Faturado 2026</th><th class="n">Penetração</th>
+      <th class="n">Gap</th></tr></thead>
+      <tbody>${linhas.map(o=>`<tr><td><b style="font-weight:600">${curto(o.nome||'—')}</b>
+        <span style="color:var(--faint);font-size:10.5px">${o.preench}/${o.n}</span></td>
+        <td class="n">${o.n}</td><td class="n">${o.area?num(o.area)+' ha':'—'}</td>
+        <td class="n"><b>${o.pot?brl(o.pot):'—'}</b></td><td class="n">${o.fat?brl(o.fat):'—'}</td>
+        <td class="n">${o.pot?pct(o.fat/o.pot*100,1):'—'}</td>
+        <td class="n" style="color:var(--gold)">${o.pot?brl(Math.max(o.pot-o.fat,0)):'—'}</td></tr>`).join('')}</tbody>`;
+  }
+}
+
+function desenhaPlano(){
+  const t = document.getElementById('gestStatusTexto');
+  if (t) t.innerHTML = `Situação do plano: <b>${PLANO.status}</b>` +
+    (PLANO.prazo ? ` · prazo <b>${PLANO.prazo}</b>` : ' · <b>sem prazo definido</b>');
+  const ac = document.getElementById('gestAcoes');
+  if (ac && !ac.innerHTML){
+    const passar = (st, rot) => `<button class="b" data-st="${st}">${rot}</button>`;
+    ac.innerHTML = passar('em_revisao','Marcar em revisão') +
+                   passar('aprovado','Aprovar') + passar('travado','Travar edição') +
+                   passar('aberto','Reabrir');
+    ac.querySelectorAll('button[data-st]').forEach(b=>{
+      b.onclick = async ()=>{
+        const { error } = await sb.from('plano_status')
+          .update({status:b.dataset.st, aprovado_em:['aprovado','travado'].includes(b.dataset.st)?new Date().toISOString():null})
+          .eq('id', 1);
+        if (error){ alert('Não foi possível mudar: ' + error.message); return; }
+        PLANO.status = b.dataset.st;
+        desenhaPlano(); desenhaStatus();
+      };
+    });
+  }
+  const tb = document.getElementById('tbGestPlano');
+  if (!tb || tb.innerHTML) return;
+  const porCons = {};
+  for (const i of ITENS){
+    const k = i.consultor_id;
+    porCons[k] = porCons[k] || {nome:i.consultor_nome, v:0, cli:new Set()};
+    porCons[k].v += Number(i.valor||0);
+    porCons[k].cli.add(i.cliente_id);
+  }
+  const metas = {}; for (const c of METAS) metas[c.consultor_id] = c;
+  const linhas = Object.entries(porCons).sort((a,b)=>b[1].v-a[1].v);
+  tb.innerHTML = `<thead><tr><th>Consultor</th><th class="n">Clientes</th>
+    <th class="n">Plano declarado</th><th class="n">Meta</th><th class="n">Alcança</th></tr></thead>
+    <tbody>${linhas.map(([k,x])=>{
+      const m = metas[k] ? Number(metas[k].meta_2027||0) : 0;
+      const pc = m ? x.v/m*100 : null;
+      return `<tr><td><b style="font-weight:600">${curto(x.nome)}</b></td>
+        <td class="n">${x.cli.size}</td><td class="n"><b>${brl(x.v)}</b></td>
+        <td class="n" style="color:var(--faint)">${m?brl(m):'—'}</td>
+        <td class="n"><span class="delta ${pc==null?'z':(pc>=100?'p':'n')}">${pc==null?'—':pct(pc,1)}</span></td></tr>`;
+    }).join('')}</tbody>`;
+}
+
+async function desenhaReferencias(){
+  // matriz versionada
+  const tb = document.getElementById('tbGestMatriz');
+  if (tb && !tb.innerHTML){
+    const { data } = await sb.from('cultura_categoria')
+      .select('cultura,categoria,valor_ha,confianca,versao_matriz_id');
+    const { data: vm } = await sb.from('versao_matriz').select('*').order('id', {ascending:false}).limit(1);
+    const v = (vm||[])[0];
+    if (v) document.getElementById('lgVersaoMatriz').innerHTML =
+      `versão <b>${v.versao}</b> · ${new Date(v.criado_em).toLocaleDateString('pt-BR')} ·
+       origem: ${v.fonte||'—'}`;
+    const cats = ['Adubo','Semente','Defensivo','Foliar','Biológico'];
+    const porCult = {};
+    for (const r of (data||[])){
+      porCult[r.cultura] = porCult[r.cultura] || {t:0, c:{}};
+      porCult[r.cultura].c[r.categoria] = Number(r.valor_ha||0);
+      porCult[r.cultura].t += Number(r.valor_ha||0);
+    }
+    const linhas = Object.entries(porCult).sort((a,b)=>b[1].t-a[1].t);
+    tb.innerHTML = `<thead><tr><th>Cultura</th>${cats.map(c=>`<th class="n">${NOME_CAT[c]||c}</th>`).join('')}
+      <th class="n">Total/ha</th></tr></thead>
+      <tbody>${linhas.map(([cult,o])=>`<tr><td>${cult}</td>
+        ${cats.map(c=>`<td class="n">${o.c[c]?brl(o.c[c]):'—'}</td>`).join('')}
+        <td class="n"><b>${brl(o.t)}</b></td></tr>`).join('')}</tbody>`;
+  }
+  // consistencia
+  const tb2 = document.getElementById('tbGestConsist');
+  if (tb2 && !tb2.innerHTML){
+    const { data } = await sb.from('v_consistencia_diagnostico').select('*');
+    tb2.innerHTML = `<thead><tr><th>Medida</th><th class="n">Planilha</th>
+      <th class="n">Cubo</th><th class="n">Diferença</th><th>Situação</th></tr></thead>
+      <tbody>${(data||[]).map(r=>{
+        const d = Number(r.diferenca||0);
+        const cor = r.gravidade==='ok' ? 'var(--green)' : (r.gravidade==='critico'?'var(--red)':'var(--gold)');
+        return `<tr><td>${r.referencia}</td><td class="n">${brl(Number(r.esperado||0))}</td>
+          <td class="n">${brl(Number(r.obtido||0))}</td>
+          <td class="n"><b style="color:${cor}">${d===0?'0':brl(d)}</b></td>
+          <td style="color:var(--dim);font-size:11px">${r.explicacao||''}</td></tr>`;
+      }).join('')}</tbody>`;
+  }
+}
+
+async function desenhaAcompanhamento(){
+  const tb = document.getElementById('tbAcomp'); if (!tb || tb.innerHTML) return;
+  const { data, error } = await sb.from('v_acompanhamento_plano').select('*');
+  if (error){
+    tb.innerHTML = `<tbody><tr><td style="color:var(--red)">${error.message}</td></tr></tbody>`;
+    return;
+  }
+  const linhas = data || [];
+  const totP = linhas.reduce((s,x)=>s+Number(x.plano_valor||0),0);
+  document.getElementById('lgAcomp').innerHTML =
+    `plano declarado <b>${brl(totP)}</b> · ` +
+    `${linhas.filter(x=>x.situacao==='não mexeu').length} consultor(es) ainda sem alteração`;
+  tb.innerHTML = `<thead><tr><th>Consultor</th><th class="n">Clientes</th>
+    <th class="n">Revisou</th><th class="n">%</th><th class="n">Alterações</th>
+    <th>Última alteração</th><th>Último acesso</th><th>Situação</th></tr></thead>
+    <tbody>${linhas.map(x=>{
+      const dt = d => d ? new Date(d).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+      const cor = x.situacao==='não mexeu' ? 'var(--red)' : (x.situacao==='revisou tudo'?'var(--green)':'var(--gold)');
+      return `<tr><td><b style="font-weight:600">${curto(x.consultor)}</b></td>
+        <td class="n">${x.clientes}</td><td class="n">${x.clientes_revisados}</td>
+        <td class="n">${x.pct_revisado==null?'—':pct(x.pct_revisado,0)}</td>
+        <td class="n">${x.alteracoes}</td><td style="color:var(--faint);font-size:11px">${dt(x.ultima_alteracao)}</td>
+        <td style="color:var(--faint);font-size:11px">${dt(x.last_sign_in_at)}</td>
+        <td><b style="color:${cor};font-size:11.5px">${x.situacao}</b></td></tr>`;
+    }).join('')}</tbody>`;
+}
+
 /* ---------------- abas e export ---------------- */
 document.querySelectorAll('#tabs button').forEach(b=>{
   b.onclick = ()=>{
     document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
-    ['carteira','resumo','safra','area','historico'].forEach(t=>{
+    ['carteira','resumo','safra','area','historico','desempenho','mercado',
+     'plano','referencias','fechamento','acompanhamento'].forEach(t=>{
       const el = document.getElementById('t-'+t);
       if (el) el.hidden = t !== b.dataset.t;
     });
     if (b.dataset.t === 'safra') desenhaSafra();
     if (b.dataset.t === 'area') desenhaArea();
+    if (b.dataset.t === 'desempenho' && LIDER) desenhaGestao();
+    if (b.dataset.t === 'mercado' && LIDER) desenhaMercado();
+    if (b.dataset.t === 'plano' && LIDER) desenhaPlano();
+    if (b.dataset.t === 'referencias' && LIDER) desenhaReferencias();
+    if (b.dataset.t === 'fechamento' && LIDER) carregaHistorico();
+    if (b.dataset.t === 'acompanhamento' && LIDER) desenhaAcompanhamento();
     // ⚠️ grafico criado com a aba oculta nasce com largura 5px: o Chart.js mede
     // o container no momento da criacao. Por isso o mix e desenhado AQUI, com a
     // aba ja visivel, e nao apenas no desenhaTudo().
