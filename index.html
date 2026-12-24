@@ -245,7 +245,6 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
     <div class="grp">
       <span class="rotgrp">Consulta</span>
       <button data-t="carteira" class="on">Carteira</button>
-      <button data-t="safra">Calendário de safra</button>
       <button data-t="area">Área e potencial</button>
     </div>
     <div class="grp" id="grpGestao" hidden>
@@ -267,6 +266,16 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
       <div class="hd"><h3 id="titCarteira">Carteira</h3>
         <div class="lg">Clique no cliente para abrir os produtos</div></div>
       <div style="overflow-x:auto"><table class="tb" id="tbCarteira"></table></div>
+    </div>
+
+    <!-- calendario de safra: leitura, no rodape da carteira -->
+    <div class="card"><div class="hd"><h3>Calendário de safra</h3>
+      <div class="lg">quando cada cultura sai · volume faturado em 2026 por mês</div></div>
+      <div class="aviso" style="margin-bottom:10px"><b>A cultura é o sinalizador.</b>
+        Cada barra é o volume faturado em 2026 naquele mês — quando o produto
+        precisa estar disponível para o cliente.</div>
+      <div style="height:260px;padding:6px 8px 6px"><canvas id="gSafra"></canvas></div>
+      <div style="overflow-x:auto;margin-top:10px"><table class="tb" id="tbSafra"></table></div>
     </div>
   </section>
 
@@ -290,17 +299,6 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
       <div id="statusTexto" style="font-size:12.8px;color:var(--dim);margin-bottom:12px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="acoesStatus"></div>
     </div>
-  </section>
-
-  <section id="t-safra" hidden>
-    <div class="aviso"><b>A cultura é o sinalizador.</b> Cada barra é o volume faturado
-      em 2026 naquele mês — quando o produto precisa estar disponível.</div>
-    <div class="card"><div class="hd"><h3>Volume por cultura e mês</h3>
-      <div class="lg">embalagens faturadas · 2026</div></div>
-      <div style="height:300px;padding:14px 8px 6px"><canvas id="gSafra"></canvas></div></div>
-    <div class="card"><div class="hd"><h3>Quando cada cultura sai</h3>
-      <div class="lg">meses com 10% ou mais do volume</div></div>
-      <div style="overflow-x:auto"><table class="tb" id="tbSafra"></table></div></div>
   </section>
 
   <section id="t-area" hidden>
@@ -1317,8 +1315,12 @@ async function carregaHistorico(){
 
 function desenhaSafra(){
   // calculado dos itens: volume 2026 por classe de cultura
+  // ⚠️ respeita o filtro de consultor: sem isso a lideranca que escolhe
+  // "Gerson" veria o calendario da empresa inteira, contradizendo os KPIs acima.
+  const ids = new Set(CLIENTES.map(c => c.id));
   const m = {};
   for (const i of ITENS){
+    if (LIDER && ids.size && !ids.has(i.cliente_id)) continue;
     const cv = i.cultura || '(sem cultura)';
     m[cv] = m[cv] || {};
     for (const mes of (i.meses_2026 || [])){
@@ -2271,12 +2273,13 @@ document.querySelectorAll('#tabs button').forEach(b=>{
   b.onclick = ()=>{
     document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
-    ['carteira','resumo','safra','area','historico','desempenho','mercado',
+    ['carteira','resumo','area','historico','desempenho','mercado',
      'plano','referencias','fechamento','acompanhamento'].forEach(t=>{
       const el = document.getElementById('t-'+t);
       if (el) el.hidden = t !== b.dataset.t;
     });
-    if (b.dataset.t === 'safra') desenhaSafra();
+    // o calendario de safra mora no rodape da carteira: desenha ao abrir
+    if (b.dataset.t === 'carteira') desenhaSafra();
     if (b.dataset.t === 'area') desenhaArea();
     if (b.dataset.t === 'desempenho' && LIDER) desenhaGestao();
     if (b.dataset.t === 'mercado' && LIDER) desenhaMercado();
